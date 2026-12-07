@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dpo4desk"
+version = "0.1.0"
+description = "Standalone PySide6 desktop GUI for Tektronix DPO4000 oscilloscopes"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["PySide6>=6.7", "numpy>=2.2,<3", "Pillow>=10"]
+
+[project.optional-dependencies]
+driver = [
+  "dpo4000-utils @ git+https://github.com/ami3go/Tektronix_DPO4000_utils.git@325496a1da130b05075b3e5c85b27a9346cebf95",
+]
+dev = ["pytest>=8", "pytest-qt>=4.4", "ruff>=0.9"]
+
+[project.scripts]
+dpo4desk = "dpo4desk.app:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["dpo4desk*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
