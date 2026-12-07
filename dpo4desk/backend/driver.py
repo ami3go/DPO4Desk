@@ -64,10 +64,10 @@ class TektronixDriverBackend:
 
     def capture_screen_png(self) -> bytes:
         scope = self._require_scope()
-        capture = getattr(scope, "capture_screen_png", None)
+        capture = getattr(scope, "read_screen_png", None)
         if not callable(capture):
             raise NotImplementedError(
-                "The installed driver version does not expose capture_screen_png()."
+                "The installed driver version does not expose read_screen_png()."
             )
         payload = capture()
         if not isinstance(payload, bytes):
@@ -81,7 +81,7 @@ class TektronixDriverBackend:
             raise NotImplementedError(
                 "The installed driver version does not expose read_channel_waveform_data()."
             )
-        kwargs = {} if points is None else {"points": points}
+        kwargs = {} if points is None else {"point_count": points}
         return reader(channel, **kwargs)
 
     def _require_scope(self) -> Any:
