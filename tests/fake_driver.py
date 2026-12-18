@@ -78,6 +78,16 @@ class AcquisitionConfig:
     record_length: str | float | int | None = None
 
 
+@dataclass(frozen=True)
+class DisplayConfig:
+    backlight: str | float | int | None = None
+    waveform: str | float | int | None = None
+    graticule: str | float | int | None = None
+    persistence: str | float | int | None = None
+    message_text: str | None = None
+    message_state: bool | None = None
+
+
 @dataclass
 class FakeMeasurementSetup:
     slot: int
@@ -177,6 +187,14 @@ class FakeScope:
             "average_count": "16",
             "record_length": "1000",
         }
+        self.display_settings = {
+            "backlight": "100",
+            "waveform": "100",
+            "graticule": "50",
+            "persistence": "AUTO",
+            "message_text": "",
+            "message_state": "0",
+        }
         FakeScope.instances.append(self)
 
     def connect(self) -> None:
@@ -217,6 +235,14 @@ class FakeScope:
             "mode": "SAMPLE",
             "average_count": "16",
             "record_length": "1000",
+        }
+        self.display_settings = {
+            "backlight": "100",
+            "waveform": "100",
+            "graticule": "50",
+            "persistence": "AUTO",
+            "message_text": "",
+            "message_state": "0",
         }
 
     def disconnect(self) -> None:
@@ -262,6 +288,23 @@ class FakeScope:
             self.acquisition_setup["average_count"] = str(config.average_count)
         if config.record_length is not None:
             self.acquisition_setup["record_length"] = str(config.record_length)
+
+    def get_display_settings(self) -> dict[str, str]:
+        return dict(self.display_settings)
+
+    def apply_display_settings(self, config: DisplayConfig) -> None:
+        for name in ("backlight", "waveform", "graticule", "persistence"):
+            value = getattr(config, name)
+            if value is not None:
+                self.display_settings[name] = str(value)
+        if config.message_text is not None:
+            self.display_settings["message_text"] = str(config.message_text)
+        if config.message_state is not None:
+            self.display_settings["message_state"] = "1" if config.message_state else "0"
+
+    def clear_display_message(self) -> None:
+        self.display_settings["message_text"] = ""
+        self.display_settings["message_state"] = "0"
 
     def get_trigger_state(self) -> str:
         return self.trigger_state
@@ -398,6 +441,7 @@ def make_fake_driver_module() -> types.ModuleType:
     module.MathConfig = MathConfig  # type: ignore[attr-defined]
     module.MeasurementConfig = MeasurementConfig  # type: ignore[attr-defined]
     module.AcquisitionConfig = AcquisitionConfig  # type: ignore[attr-defined]
+    module.DisplayConfig = DisplayConfig  # type: ignore[attr-defined]
     module.list_visa_resources = lambda: ("USB0::0x0699::0x0401::FAKE0001::INSTR",)  # type: ignore[attr-defined]
     module.build_tcpip_instr_resource = _build_resource_instr  # type: ignore[attr-defined]
     module.build_tcpip_socket_resource = _build_resource_socket  # type: ignore[attr-defined]

@@ -12,6 +12,7 @@ from .models import (
     AcquisitionConfiguration,
     BackendCapabilities,
     ChannelConfiguration,
+    DisplayConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
     MathConfiguration,
@@ -76,6 +77,12 @@ class ScopeBackend(Protocol):
     def get_acquisition_setup(self) -> AcquisitionConfiguration: ...
 
     def configure_acquisition(self, configuration: AcquisitionConfiguration) -> None: ...
+
+    def get_display_settings(self) -> DisplayConfiguration: ...
+
+    def apply_display_settings(self, configuration: DisplayConfiguration) -> None: ...
+
+    def clear_display_message(self) -> None: ...
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration: ...
 

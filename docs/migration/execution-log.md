@@ -467,3 +467,52 @@
   point counts at the GUI boundary; readback is converted back to labels.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — display settings slice
+
+- **Run ID:** 2026-12-18-display-slice-09
+- **Date/time UTC:** 2026-12-18T04:42:39Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 display settings slice
+- **Status:** PARTIAL — display read/apply/screen-message clear pass locally;
+  remaining workflows and packaging remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — added `DisplayConfiguration` and
+  `supports_display_settings`.
+- `dpo4desk/backend/protocol.py` — added display read/apply and screen-message
+  clear methods.
+- `dpo4desk/backend/simulator.py` — deterministic intensity/persistence/
+  message state, reset on connect and fault injection.
+- `dpo4desk/backend/driver.py` — maps public driver display methods, converts
+  readback and advertises capability.
+- `dpo4desk/ui/pages/display.py` — intensity, persistence, screen-message
+  read/apply/clear controls.
+- `dpo4desk/ui/shell.py` — adds the Display page to navigation/lifecycle.
+- `tests/test_ui_display.py`, contract/adapter/simulator tests — display
+  round-trip, message clear and fault coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `38 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `46 passed in 1.50s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Display persistence accepts AUTO/MINIMUM/INFINITE/CLEAR and numeric time
+  values; the GUI passes strings through to the adapter validation.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

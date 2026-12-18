@@ -27,6 +27,7 @@ from .models import (
     AcquisitionConfiguration,
     BackendCapabilities,
     ChannelConfiguration,
+    DisplayConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
     MathConfiguration,
@@ -79,6 +80,17 @@ def _default_math_configuration() -> MathConfiguration:
         define="CH1+CH2",
         scale=1.0,
         position=0.0,
+    )
+
+
+def _default_display_configuration() -> DisplayConfiguration:
+    return DisplayConfiguration(
+        backlight="100",
+        waveform="100",
+        graticule="50",
+        persistence="AUTO",
+        message_text="",
+        message_state=False,
     )
 
 
@@ -135,6 +147,7 @@ class SimulatorFaults:
     fail_measurements: bool = False
     fail_trigger: bool = False
     fail_acquisition_setup: bool = False
+    fail_display_settings: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -170,6 +183,7 @@ class SimulatorBackend:
             average_count=16,
             record_length=1000,
         )
+        self._display_configuration = _default_display_configuration()
 
     @property
     def connected(self) -> bool:
@@ -244,6 +258,7 @@ class SimulatorBackend:
             average_count=16,
             record_length=1000,
         )
+        self._display_configuration = _default_display_configuration()
         return SIMULATED_IDENTITY
 
     def disconnect(self) -> None:
@@ -269,6 +284,7 @@ class SimulatorBackend:
             supports_waveform_read=True,
             supports_acquisition_control=True,
             supports_acquisition_setup=True,
+            supports_display_settings=True,
             supports_channel_configuration=True,
             supports_math_configuration=True,
             supports_measurements=True,
@@ -343,6 +359,34 @@ class SimulatorBackend:
                 raise InvalidConfigurationError("Record length must be positive.")
             updates["record_length"] = length
         self._acquisition_setup = replace(self._acquisition_setup, **updates)
+
+    def get_display_settings(self) -> DisplayConfiguration:
+        self._require_connected()
+        self._require_display_settings()
+        return self._display_configuration
+
+    def apply_display_settings(self, configuration: DisplayConfiguration) -> None:
+        self._require_connected()
+        self._require_display_settings()
+        updates: dict[str, object] = {}
+        for name in ("backlight", "waveform", "graticule", "persistence"):
+            value = getattr(configuration, name)
+            if value is not None:
+                updates[name] = str(value).strip()
+        if configuration.message_text is not None:
+            updates["message_text"] = str(configuration.message_text).strip()
+        if configuration.message_state is not None:
+            updates["message_state"] = bool(configuration.message_state)
+        self._display_configuration = replace(self._display_configuration, **updates)
+
+    def clear_display_message(self) -> None:
+        self._require_connected()
+        self._require_display_settings()
+        self._display_configuration = replace(
+            self._display_configuration,
+            message_text="",
+            message_state=False,
+        )
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         self._require_connected()
@@ -610,6 +654,10 @@ class SimulatorBackend:
     def _require_acquisition_setup(self) -> None:
         if self._faults.fail_acquisition_setup:
             raise BackendError("Simulated acquisition setup failure.")
+
+    def _require_display_settings(self) -> None:
+        if self._faults.fail_display_settings:
+            raise BackendError("Simulated display settings failure.")
 
     def _require_channel_configuration(self) -> None:
         if self._faults.fail_channel_configuration:

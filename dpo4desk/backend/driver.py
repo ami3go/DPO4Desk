@@ -27,6 +27,7 @@ from .models import (
     AcquisitionConfiguration,
     BackendCapabilities,
     ChannelConfiguration,
+    DisplayConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
     MathConfiguration,
@@ -197,6 +198,14 @@ class TektronixDriverBackend:
                 callable(getattr(scope, name, None))
                 for name in ("get_acquisition_setup", "configure_acquisition")
             ),
+            supports_display_settings=all(
+                callable(getattr(scope, name, None))
+                for name in (
+                    "get_display_settings",
+                    "apply_display_settings",
+                    "clear_display_message",
+                )
+            ),
             supports_channel_configuration=all(
                 callable(getattr(scope, name, None))
                 for name in (
@@ -331,6 +340,56 @@ class TektronixDriverBackend:
             )
         except Exception as exc:
             raise self._translate(exc, default=InvalidConfigurationError) from exc
+
+    def get_display_settings(self) -> DisplayConfiguration:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_display_settings", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_display_settings()."
+            )
+        try:
+            data = reader()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return _display_configuration_from_driver(data)
+
+    def apply_display_settings(self, configuration: DisplayConfiguration) -> None:
+        scope = self._require_scope()
+        writer = getattr(scope, "apply_display_settings", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose apply_display_settings()."
+            )
+        try:
+            from dpo4000_utils import DisplayConfig
+        except ImportError as exc:
+            raise self._unavailable() from exc
+        try:
+            writer(
+                DisplayConfig(
+                    backlight=configuration.backlight,
+                    waveform=configuration.waveform,
+                    graticule=configuration.graticule,
+                    persistence=configuration.persistence,
+                    message_text=configuration.message_text,
+                    message_state=configuration.message_state,
+                )
+            )
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
+
+    def clear_display_message(self) -> None:
+        scope = self._require_scope()
+        action = getattr(scope, "clear_display_message", None)
+        if not callable(action):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose clear_display_message()."
+            )
+        try:
+            action()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         scope = self._require_scope()
@@ -774,6 +833,19 @@ def _channel_configuration_from_driver(
         bandwidth=_optional_text(data.get("bandwidth")),
         invert=_optional_bool(data.get("invert")),
         probe_gain=_optional_float(data.get("probe_gain")),
+    )
+
+
+def _display_configuration_from_driver(data: Any) -> DisplayConfiguration:
+    if not isinstance(data, dict):
+        raise DataDecodeError("Driver display settings must be a mapping.")
+    return DisplayConfiguration(
+        backlight=_optional_text(data.get("backlight")),
+        waveform=_optional_text(data.get("waveform")),
+        graticule=_optional_text(data.get("graticule")),
+        persistence=_optional_text(data.get("persistence")),
+        message_text=_optional_text(data.get("message_text")),
+        message_state=_optional_bool(data.get("message_state")),
     )
 
 

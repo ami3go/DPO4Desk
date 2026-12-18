@@ -58,6 +58,7 @@ the driver package.
 - [x] Trigger state/edge-configuration and horizontal-position controls.
 - [x] Acquisition run/stop/single/continuous/force and waveform display.
 - [x] Acquisition mode/average-count/record-length setup controls.
+- [x] Display intensity, persistence and screen-message settings.
 - Automation and recipe workflows.
 - Logger, retention, recovery and report review.
 - Scientific export, trend and evidence pages.
@@ -116,6 +117,8 @@ the driver package.
   operations.
 - [x] The Trigger page supports trigger-state readback, edge-trigger
   configuration and horizontal-position controls.
+- [x] The Display page supports intensity, persistence and screen-message
+  settings.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

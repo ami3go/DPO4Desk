@@ -11,6 +11,7 @@ from dpo4desk.backend import (
     BackendCapabilities,
     BackendStateError,
     ChannelConfiguration,
+    DisplayConfiguration,
     InstrumentIdentity,
     InvalidConfigurationError,
     MathConfiguration,
@@ -69,6 +70,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.supports_waveform_read
     assert capabilities.supports_acquisition_control
     assert capabilities.supports_acquisition_setup
+    assert capabilities.supports_display_settings
     assert capabilities.supports_channel_configuration
     assert capabilities.supports_math_configuration
     assert capabilities.supports_measurements
@@ -103,6 +105,30 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert updated_setup.mode == "AVERAGE"
     assert updated_setup.average_count == 32
     assert updated_setup.record_length == 10_000
+    display = backend.get_display_settings()
+    assert isinstance(display, DisplayConfiguration)
+    assert display.backlight
+    assert display.persistence
+    backend.apply_display_settings(
+        DisplayConfiguration(
+            backlight="80",
+            waveform="70",
+            graticule="60",
+            persistence="INFINITE",
+            message_text="Boundary test",
+            message_state=True,
+        )
+    )
+    updated_display = backend.get_display_settings()
+    assert updated_display.backlight == "80"
+    assert updated_display.waveform == "70"
+    assert updated_display.graticule == "60"
+    assert updated_display.persistence == "INFINITE"
+    assert updated_display.message_text == "Boundary test"
+    assert updated_display.message_state is True
+    backend.clear_display_message()
+    cleared_display = backend.get_display_settings()
+    assert cleared_display.message_state is False
 
     channel = backend.get_channel_configuration(1)
     assert isinstance(channel, ChannelConfiguration)

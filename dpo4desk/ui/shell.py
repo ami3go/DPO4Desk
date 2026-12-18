@@ -22,6 +22,7 @@ from .pages import (
     AcquisitionPage,
     ChannelsPage,
     ConnectionPage,
+    DisplayPage,
     MeasurementPage,
     TriggerPage,
 )
@@ -35,7 +36,6 @@ _PENDING_PAGES = (
     "Trend",
     "Export",
     "Live View",
-    "Display",
     "Log",
 )
 
@@ -85,6 +85,8 @@ class MainWindow(QMainWindow):
         self._add_page("Measurement", self.measurement_page)
         self.trigger_page = TriggerPage(self.backend, self.runner)
         self._add_page("Trigger", self.trigger_page)
+        self.display_page = DisplayPage(self.backend, self.runner)
+        self._add_page("Display", self.display_page)
         for title in _PENDING_PAGES:
             placeholder = QLabel(f"{title}\n\nNot yet migrated to the composed GUI.")
             placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -103,15 +105,18 @@ class MainWindow(QMainWindow):
         self.channels_page.status_message.connect(self.statusBar().showMessage)
         self.measurement_page.status_message.connect(self.statusBar().showMessage)
         self.trigger_page.status_message.connect(self.statusBar().showMessage)
+        self.display_page.status_message.connect(self.statusBar().showMessage)
         self.connection_page.connected_changed.connect(self._on_connection_changed)
         self.connection_page.connected_changed.connect(self.acquisition_page.set_connected)
         self.connection_page.connected_changed.connect(self.channels_page.set_connected)
         self.connection_page.connected_changed.connect(self.measurement_page.set_connected)
         self.connection_page.connected_changed.connect(self.trigger_page.set_connected)
+        self.connection_page.connected_changed.connect(self.display_page.set_connected)
         self.acquisition_page.set_connected(self.backend.connected)
         self.channels_page.set_connected(self.backend.connected)
         self.measurement_page.set_connected(self.backend.connected)
         self.trigger_page.set_connected(self.backend.connected)
+        self.display_page.set_connected(self.backend.connected)
         self.statusBar().showMessage(f"Ready. DPO4Desk using the {backend_name} backend.")
 
     def _add_page(self, title: str, widget: QWidget) -> None:
@@ -140,5 +145,6 @@ class MainWindow(QMainWindow):
         self.channels_page.shutdown()
         self.measurement_page.shutdown()
         self.trigger_page.shutdown()
+        self.display_page.shutdown()
         self.runner.shutdown(2000)
         super().closeEvent(event)

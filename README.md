@@ -49,12 +49,13 @@ Implemented in the current scaffold:
 - Measurement page with a MEAS1..MEAS8 slot table, configure/readback/value
   read/disable-slot/disable-all actions;
 - Trigger page with trigger-state readback, edge-trigger configuration and
-  horizontal-position read/set/nudge/center actions.
+  horizontal-position read/set/nudge/center actions;
+- Display page with intensity, persistence and screen-message read/apply/clear
+  actions.
 
 Not yet migrated:
 
-- automation, logger, recipe, evidence, trend, export, live-view, display and
-  log pages;
+- automation, logger, recipe, evidence, trend, export, live-view and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

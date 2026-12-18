@@ -117,6 +117,14 @@ def test_simulator_empty_waveform_is_explicit() -> None:
                 backend.get_acquisition_setup(),
             ),
         ),
+        (
+            "fail_display_settings",
+            BackendError,
+            lambda backend: (
+                backend.connect("SIM::RESOURCE::INSTR"),
+                backend.get_display_settings(),
+            ),
+        ),
     ],
 )
 def test_simulator_fault_injection(fault: str, expected: type[Exception], call) -> None:

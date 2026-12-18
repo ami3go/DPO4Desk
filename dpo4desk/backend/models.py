@@ -43,6 +43,7 @@ class BackendCapabilities:
     supports_waveform_read: bool
     supports_acquisition_control: bool
     supports_acquisition_setup: bool
+    supports_display_settings: bool
     supports_channel_configuration: bool
     supports_math_configuration: bool
     supports_measurements: bool
@@ -145,6 +146,18 @@ class AcquisitionConfiguration:
     mode: str | None = None
     average_count: int | None = None
     record_length: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DisplayConfiguration:
+    """Display intensity, persistence and screen-message settings."""
+
+    backlight: str | None = None
+    waveform: str | None = None
+    graticule: str | None = None
+    persistence: str | None = None
+    message_text: str | None = None
+    message_state: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
