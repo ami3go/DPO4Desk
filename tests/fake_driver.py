@@ -94,15 +94,18 @@ class FakeScope:
         self.connect_calls = 0
         self.disconnect_calls = 0
         self.connected = False
+        self.acquiring = False
         FakeScope.instances.append(self)
 
     def connect(self) -> None:
         self.connect_calls += 1
         self.connected = True
+        self.acquiring = False
 
     def disconnect(self) -> None:
         self.disconnect_calls += 1
         self.connected = False
+        self.acquiring = False
 
     def query_identity(self) -> str:
         return "TEKTRONIX,DPO4054,FAKE0001,1.0"
@@ -113,6 +116,24 @@ class FakeScope:
     def read_channel_waveform_data(self, channel: int | str, **kwargs: Any) -> FakeWaveform:
         points = int(kwargs.get("point_count", 16))
         return FakeWaveform(int(channel), points)
+
+    def get_acquisition_state(self) -> bool:
+        return self.acquiring
+
+    def run_acquisition(self) -> None:
+        self.acquiring = True
+
+    def stop_acquisition(self) -> None:
+        self.acquiring = False
+
+    def single_acquisition(self) -> None:
+        self.acquiring = True
+
+    def continuous_acquisition(self) -> None:
+        self.acquiring = True
+
+    def force_trigger_event(self) -> None:
+        return None
 
     def supports_decoded_bus_events(self) -> bool:
         return False

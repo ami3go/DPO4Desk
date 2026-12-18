@@ -18,12 +18,11 @@ from PySide6.QtWidgets import (
 from ..backend import ScopeBackend
 from ..preferences import GuiPreferences, load_preferences
 from ..preferences import save_preferences as save_gui_preferences
-from .pages import ConnectionPage
+from .pages import AcquisitionPage, ConnectionPage
 from .workers import BackendTaskRunner
 
 _PENDING_PAGES = (
     "Channels",
-    "Acquisition",
     "Trigger",
     "Measurement",
     "Automation",
@@ -75,6 +74,8 @@ class MainWindow(QMainWindow):
 
         self.connection_page = ConnectionPage(self.backend, self.runner, self.preferences)
         self._add_page("Connection", self.connection_page)
+        self.acquisition_page = AcquisitionPage(self.backend, self.runner)
+        self._add_page("Acquisition", self.acquisition_page)
         for title in _PENDING_PAGES:
             placeholder = QLabel(f"{title}\n\nNot yet migrated to the composed GUI.")
             placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -89,7 +90,10 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self.connection_page.status_message.connect(self.statusBar().showMessage)
+        self.acquisition_page.status_message.connect(self.statusBar().showMessage)
         self.connection_page.connected_changed.connect(self._on_connection_changed)
+        self.connection_page.connected_changed.connect(self.acquisition_page.set_connected)
+        self.acquisition_page.set_connected(self.backend.connected)
         self.statusBar().showMessage(f"Ready. DPO4Desk using the {backend_name} backend.")
 
     def _add_page(self, title: str, widget: QWidget) -> None:
@@ -114,5 +118,6 @@ class MainWindow(QMainWindow):
         if self._persist_preferences:
             self.persist_preferences()
         self.connection_page.shutdown()
+        self.acquisition_page.shutdown()
         self.runner.shutdown(2000)
         super().closeEvent(event)

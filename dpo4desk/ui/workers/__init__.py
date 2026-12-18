@@ -77,19 +77,20 @@ class BackendTaskRunner(QObject):
     def _on_finished(self, task_id: int, result: object) -> None:
         self._tasks.pop(task_id, None)
         callbacks = self._callbacks.pop(task_id, None)
-        if callbacks is not None:
+        if callbacks is not None and not self._closed:
             callbacks[0](result)
 
     @Slot(int, object)
     def _on_failed(self, task_id: int, error: object) -> None:
         self._tasks.pop(task_id, None)
         callbacks = self._callbacks.pop(task_id, None)
-        if callbacks is not None:
+        if callbacks is not None and not self._closed:
             callbacks[1](error if isinstance(error, BaseException) else RuntimeError(str(error)))
 
     def shutdown(self, timeout_ms: int = 2000) -> bool:
         """Stop accepting work and wait a bounded time for the pool to finish."""
         self._closed = True
+        self._callbacks.clear()
         self._pool.clear()
         return self._pool.waitForDone(max(0, int(timeout_ms)))
 

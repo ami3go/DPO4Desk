@@ -166,3 +166,59 @@
   is read only and is never modified or deleted by this migration.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — acquisition control and waveform display slice
+
+- **Run ID:** 2026-12-18-acquisition-slice-03
+- **Date/time UTC:** 2026-12-18T04:22:52Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 2 acquisition vertical slice
+- **Status:** PARTIAL — acquisition control/state and waveform read/plot pass
+  locally; full acquisition setup and persistent-session parity remain.
+
+### Changes
+
+- `dpo4desk/backend/protocol.py` — added acquisition state/control methods and
+  capability flag.
+- `dpo4desk/backend/models.py` — added `supports_acquisition_control` to
+  capabilities.
+- `dpo4desk/backend/simulator.py` — deterministic acquisition state, control
+  actions, control-failure fault injection and disconnect reset.
+- `dpo4desk/backend/driver.py` — maps public driver acquisition methods and
+  reports acquisition-control capability.
+- `dpo4desk/ui/pages/acquisition.py` — Run/Stop/Single/Continuous/Force,
+  state readback, channel/point selection and bounded waveform read.
+- `dpo4desk/ui/widgets/waveform_plot.py` — pure Qt waveform plot for
+  pre-decimated display points.
+- `dpo4desk/ui/shell.py` — wires the Acquisition page to connection state and
+  shutdown.
+- `dpo4desk/ui/workers/__init__.py` — shutdown suppresses queued callbacks.
+- `tests/test_ui_acquisition.py`, contract/adapter/simulator tests — acquisition
+  state transitions, waveform display and fault coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `30 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `36 passed in 1.02s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Waveform display decimation happens in the backend worker operation; the plot
+  receives bounded precomputed points and the GUI thread performs no instrument
+  I/O.
+- Acquisition setup/configuration controls and hardware timing semantics have not
+  yet been migrated.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

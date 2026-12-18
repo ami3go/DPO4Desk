@@ -71,6 +71,11 @@ def test_simulator_empty_waveform_is_explicit() -> None:
                 backend.read_waveform(1, points=10),
             ),
         ),
+        (
+            "fail_acquisition_control",
+            AcquisitionFailedError,
+            lambda backend: (backend.connect("SIM::RESOURCE::INSTR"), backend.run_acquisition()),
+        ),
     ],
 )
 def test_simulator_fault_injection(fault: str, expected: type[Exception], call) -> None:

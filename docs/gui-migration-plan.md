@@ -43,7 +43,8 @@ the driver package.
 ### Stage 2 — Extract connection and acquisition vertical slice
 - [x] Implement a fake backend with deterministic identity, image and waveform data.
 - [x] Route connection, identity and screen capture through the backend contract.
-- [ ] Route waveform acquisition display through the backend contract.
+- [x] Route acquisition control/state and waveform acquisition display through the
+  backend contract.
 - [x] Remove direct driver/session imports from migrated widgets and page controllers.
 - [ ] Preserve timeout, cancellation, worker-thread and disconnect semantics.
   (Initial background task runner, disconnect cleanup and timeout validation exist;
@@ -103,6 +104,8 @@ the driver package.
   implemented. Remaining pages are explicit placeholders.
 - [x] DPO4Desk preferences and output-path helpers are ported, and the connection
   page applies/persists connection preferences through the new namespace.
+- [x] The Acquisition page supports run/stop/single/continuous/force, state
+  readback, channel/point selection and a bounded waveform plot.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

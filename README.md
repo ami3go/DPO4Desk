@@ -39,12 +39,14 @@ Implemented in the current scaffold:
   DPO4000Utils file and framework-neutral output-path helpers;
 - initial composed GUI shell with a backend-backed Connection page
   (resource listing, Ethernet resource building, connect/disconnect, identity,
-  capabilities, preferences and screen capture preview).
+  capabilities, preferences and screen capture preview);
+- Acquisition page with run/stop/single/continuous/force controls, state
+  readback, waveform read and a decimated waveform plot.
 
 Not yet migrated:
 
-- channels, acquisition, trigger, measurement, automation, logger, recipe,
-  evidence, trend, export, live-view, display and log pages;
+- channels, trigger, measurement, automation, logger, recipe, evidence, trend,
+  export, live-view, display and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

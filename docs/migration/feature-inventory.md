@@ -56,7 +56,7 @@ dpo4desk/
 | `dpo4000_utils/gui/config.py` | 61 | 0 | `dpo4desk/config.py` | PORT | migrated | Framework-neutral output naming; no driver dependency. |
 | `dpo4000_utils/gui/preferences.py` | 133 | 0 | `dpo4desk/preferences.py` | ADAPT | migrated | DPO4Desk namespace with read-only migration from the existing DPO4000Utils file. |
 | `dpo4000_utils/gui_qt/__init__.py` | 13 | 0 | `dpo4desk/ui/__init__.py` | ADAPT | not started | Replace lazy `QtScopeWindow` export with the new shell. |
-| `dpo4000_utils/gui_qt/acquisition_window.py` | 368 | 1 | `dpo4desk/ui/pages/acquisition.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
+| `dpo4000_utils/gui_qt/acquisition_window.py` | 368 | 1 | `dpo4desk/ui/pages/acquisition.py` | REBUILD | in progress — run/stop/single/continuous/force and waveform read/plot migrated; full setup controls pending | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/api_window.py` | 359 | 1 | `dpo4desk/ui/pages/connection.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/automation_burst_window.py` | 484 | 1 | `dpo4desk/ui/pages/automation.py` | REBUILD | not started | Legacy automation `automation_burst` behavior; preserve in the automation page/panels. |
 | `dpo4000_utils/gui_qt/automation_conditional_review_window.py` | 72 | 1 | `dpo4desk/ui/pages/automation.py` | REBUILD | not started | Legacy automation `automation_conditional` behavior; preserve in the automation page/panels. |
@@ -112,7 +112,7 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/logger_retention_window.py` | 213 | 2 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_retention` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_rotation_window.py` | 135 | 3 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_rotation` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_window.py` | 321 | 4 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger` behavior; preserve in the logger page/panels. |
-| `dpo4000_utils/gui_qt/main_window.py` | 942 | 7 | `dpo4desk/ui/shell.py` | REBUILD | not started | Behavior reference for shell and widgets; do not retain the inheritance chain. |
+| `dpo4000_utils/gui_qt/main_window.py` | 942 | 7 | `dpo4desk/ui/shell.py` | REBUILD | in progress — composition shell and backend worker exist; feature parity pending | Behavior reference for shell and widgets; do not retain the inheritance chain. |
 | `dpo4000_utils/gui_qt/measurement_window.py` | 273 | 1 | `dpo4desk/ui/pages/measurement.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/milestone_a_window.py` | 263 | 2 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy A-feature composition; use as feature reference. |
 | `dpo4000_utils/gui_qt/preview_actions_window.py` | 493 | 1 | `dpo4desk/ui/pages/file.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |

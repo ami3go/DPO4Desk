@@ -76,6 +76,7 @@ class SimulatorFaults:
     fail_disconnect: bool = False
     fail_screenshot: bool = False
     fail_waveform: bool = False
+    fail_acquisition_control: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -94,6 +95,7 @@ class SimulatorBackend:
         self._connected = False
         self._resource = ""
         self._timeout_ms = 20_000
+        self._acquiring = False
 
     @property
     def connected(self) -> bool:
@@ -151,12 +153,14 @@ class SimulatorBackend:
         self._resource = resource
         self._timeout_ms = timeout
         self._connected = True
+        self._acquiring = False
         return SIMULATED_IDENTITY
 
     def disconnect(self) -> None:
         was_connected = self._connected
         self._connected = False
         self._resource = ""
+        self._acquiring = False
         if was_connected and self._faults.fail_disconnect:
             raise ConnectionFailedError("Simulated disconnect failure.")
 
@@ -173,6 +177,7 @@ class SimulatorBackend:
             channels=(1, 2, 3, 4),
             supports_screen_capture=True,
             supports_waveform_read=True,
+            supports_acquisition_control=True,
             supports_decoded_bus_events=False,
         )
 
@@ -181,6 +186,34 @@ class SimulatorBackend:
         if self._faults.fail_screenshot:
             raise ScreenshotError("Simulated screen capture failure.")
         return _SIMULATED_PNG
+
+    def acquisition_running(self) -> bool:
+        self._require_connected()
+        return self._acquiring
+
+    def run_acquisition(self) -> None:
+        self._require_connected()
+        self._require_acquisition_control()
+        self._acquiring = True
+
+    def stop_acquisition(self) -> None:
+        self._require_connected()
+        self._require_acquisition_control()
+        self._acquiring = False
+
+    def single_acquisition(self) -> None:
+        self._require_connected()
+        self._require_acquisition_control()
+        self._acquiring = True
+
+    def continuous_acquisition(self) -> None:
+        self._require_connected()
+        self._require_acquisition_control()
+        self._acquiring = True
+
+    def force_trigger(self) -> None:
+        self._require_connected()
+        self._require_acquisition_control()
 
     def read_waveform(
         self,
@@ -238,6 +271,10 @@ class SimulatorBackend:
     def _require_connected(self) -> None:
         if not self._connected:
             raise NotConnectedError("Oscilloscope is not connected.")
+
+    def _require_acquisition_control(self) -> None:
+        if self._faults.fail_acquisition_control:
+            raise AcquisitionFailedError("Simulated acquisition control failure.")
 
     @property
     def timeout_ms(self) -> int:

@@ -170,6 +170,17 @@ class TektronixDriverBackend:
             channels=(1, 2, 3, 4),
             supports_screen_capture=callable(getattr(scope, "read_screen_png", None)),
             supports_waveform_read=callable(getattr(scope, "read_channel_waveform_data", None)),
+            supports_acquisition_control=all(
+                callable(getattr(scope, name, None))
+                for name in (
+                    "get_acquisition_state",
+                    "run_acquisition",
+                    "stop_acquisition",
+                    "single_acquisition",
+                    "continuous_acquisition",
+                    "force_trigger_event",
+                )
+            ),
             supports_decoded_bus_events=decoded_supported,
         )
 
@@ -187,6 +198,48 @@ class TektronixDriverBackend:
         if not isinstance(payload, bytes):
             raise ScreenshotError("Driver screen capture must return PNG bytes.")
         return payload
+
+    def acquisition_running(self) -> bool:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_acquisition_state", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_acquisition_state()."
+            )
+        try:
+            running = reader()
+        except Exception as exc:
+            raise self._translate(exc, default=AcquisitionFailedError) from exc
+        if not isinstance(running, bool):
+            raise DataDecodeError("Driver acquisition state must be a boolean.")
+        return running
+
+    def run_acquisition(self) -> None:
+        self._acquisition_action("run_acquisition")
+
+    def stop_acquisition(self) -> None:
+        self._acquisition_action("stop_acquisition")
+
+    def single_acquisition(self) -> None:
+        self._acquisition_action("single_acquisition")
+
+    def continuous_acquisition(self) -> None:
+        self._acquisition_action("continuous_acquisition")
+
+    def force_trigger(self) -> None:
+        self._acquisition_action("force_trigger_event")
+
+    def _acquisition_action(self, method_name: str) -> None:
+        scope = self._require_scope()
+        action = getattr(scope, method_name, None)
+        if not callable(action):
+            raise UnsupportedCapabilityError(
+                f"The installed driver version does not expose {method_name}()."
+            )
+        try:
+            action()
+        except Exception as exc:
+            raise self._translate(exc, default=AcquisitionFailedError) from exc
 
     def read_waveform(
         self,

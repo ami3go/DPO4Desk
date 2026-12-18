@@ -41,6 +41,7 @@ class BackendCapabilities:
     channels: tuple[int, ...]
     supports_screen_capture: bool
     supports_waveform_read: bool
+    supports_acquisition_control: bool
     supports_decoded_bus_events: bool
 
 

@@ -60,6 +60,20 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.name
     assert capabilities.channels
     assert capabilities.supports_waveform_read
+    assert capabilities.supports_acquisition_control
+
+    assert backend.acquisition_running() is False
+    backend.run_acquisition()
+    assert backend.acquisition_running() is True
+    backend.stop_acquisition()
+    assert backend.acquisition_running() is False
+    backend.single_acquisition()
+    assert backend.acquisition_running() is True
+    backend.stop_acquisition()
+    backend.continuous_acquisition()
+    assert backend.acquisition_running() is True
+    backend.stop_acquisition()
+    backend.force_trigger()
 
     png = backend.capture_screen_png()
     assert png.startswith(PNG_SIGNATURE)
