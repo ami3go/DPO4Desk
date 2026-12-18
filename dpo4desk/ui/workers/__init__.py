@@ -38,9 +38,10 @@ class BackendTaskRunner(QObject):
     """Submit blocking backend operations and receive results on the GUI thread.
 
     A dedicated pool makes shutdown bounded and prevents unrelated application
-    work from sharing the same worker threads. Submit at most one connection
-    lifecycle operation at a time from a page; the runner remains usable for
-    independent operations.
+    work from sharing the same worker threads. The pool serializes operations;
+    the backend object owns the persistent instrument session. Submit at most
+    one connection lifecycle operation at a time from a page; the runner remains
+    usable for independent operations.
     """
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -73,6 +74,25 @@ class BackendTaskRunner(QObject):
         self._pool.start(task)
         return task_id
 
+    def cancel(self, task_id: int) -> bool:
+        """Cancel queued work or suppress a completion already in flight.
+
+        Returns ``True`` when the task was removed before it started. A task that
+        already started cannot be interrupted, but its completion callback is
+        still suppressed so stale work cannot update the GUI.
+        """
+        if self._closed:
+            return False
+        task = self._tasks.pop(task_id, None)
+        callbacks = self._callbacks.pop(task_id, None)
+        if task is None or callbacks is None:
+            return False
+        return bool(self._pool.tryTake(task))
+
+    @property
+    def pending(self) -> int:
+        return len(self._tasks)
+
     @Slot(int, object)
     def _on_finished(self, task_id: int, result: object) -> None:
         self._tasks.pop(task_id, None)
@@ -91,6 +111,7 @@ class BackendTaskRunner(QObject):
         """Stop accepting work and wait a bounded time for the pool to finish."""
         self._closed = True
         self._callbacks.clear()
+        self._tasks.clear()
         self._pool.clear()
         return self._pool.waitForDone(max(0, int(timeout_ms)))
 

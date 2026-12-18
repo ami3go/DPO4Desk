@@ -46,9 +46,9 @@ the driver package.
 - [x] Route acquisition control/state and waveform acquisition display through the
   backend contract.
 - [x] Remove direct driver/session imports from migrated widgets and page controllers.
-- [ ] Preserve timeout, cancellation, worker-thread and disconnect semantics.
-  (Initial background task runner, disconnect cleanup and timeout validation exist;
-  the persistent-session parity work remains.)
+- [x] Preserve timeout, cancellation, worker-thread and disconnect semantics.
+  (The backend owns the persistent session, the dedicated runner serializes work
+  and supports queued-task cancellation and shutdown callback suppression.)
 - [x] Add adapter contract tests against mocked public driver objects.
 
 ### Stage 3 — Migrate remaining existing GUI capabilities
@@ -157,6 +157,8 @@ the driver package.
 - [x] The A22 live-stream workflow and Live View page stream selected channels
   through the backend with decimation and scheduler state.
 - [x] The Log page collects status messages from every composed page.
+- [x] The backend worker serializes operations, supports queued-task cancellation
+  and suppresses callbacks after shutdown; disconnect cleanup remains per-page.
 - [ ] Additional automation modes and the logger profile/retention/reporting UI
   remain pending.
 - [x] The standalone wheel packages all modules and the theme asset; CI is

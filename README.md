@@ -72,7 +72,9 @@ Implemented in the current scaffold:
 - Live View page with multi-channel streaming, decimation, pause/resume and
   per-frame status;
 - Log page collecting application status messages from every composed page;
-- packaged dark theme stylesheet applied by the composed shell.
+- packaged dark theme stylesheet applied by the composed shell;
+- serialized backend worker with queued-task cancellation and shutdown-suppressed
+  callbacks.
 
 The waveform DTO preserves raw sample arrays so export/evidence/logger
 workflows can remain lossless.
@@ -81,7 +83,6 @@ Not yet migrated:
 
 - additional automation modes (triggered, burst, conditional, logging,
   profiles, retention and reporting) and logger profile/retention/reporting UI;
-- the full persistent-session worker and cancellation/reconnect parity;
 - hosted CI run evidence and physical HIL qualification.
 
 `REBUILD` entries in

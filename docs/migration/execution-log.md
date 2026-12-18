@@ -1091,3 +1091,48 @@
   additional automation/logger UI, worker parity and hosted/hardware evidence.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — backend worker cancellation and lifecycle parity
+
+- **Run ID:** 2026-12-18-worker-parity-21
+- **Date/time UTC:** 2026-12-18T05:31:53Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 2 worker/session parity
+- **Status:** PARTIAL — serialized worker, queued cancellation and shutdown
+  suppression pass locally; additional automation/logger UI and hosted/HIL
+  evidence remain.
+
+### Changes
+
+- `dpo4desk/ui/workers/__init__.py` — added `cancel(task_id)` and `pending`;
+  queued tasks are removed with `QThreadPool.tryTake`, while already-started
+  tasks suppress completion callbacks. Shutdown clears pending task references.
+- `tests/test_ui_workers.py` — queued cancellation, running-task cancellation,
+  shutdown callback suppression and post-shutdown submission coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `166 files already formatted`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `358 passed in 3.92s`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited.
+
+### Notes
+
+- The backend object remains the persistent-session owner; the dedicated
+  single-thread runner serializes operations. Page-level recipe/evidence/logging
+  cancel events remain cooperative, because an in-flight instrument transfer
+  cannot be safely interrupted.
+- Disconnect handling remains page-specific and is covered by the page tests.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
