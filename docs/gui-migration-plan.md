@@ -63,7 +63,8 @@ the driver package.
 - [ ] Factory-default setup restore (deferred pending safety review).
 - Automation and recipe workflows.
 - Logger, retention, recovery and report review.
-- Scientific export, trend and evidence pages.
+- [x] Measurement trend model and GUI page.
+- [ ] Scientific export and evidence pages.
 - Preserve feature parity; no silent feature deletion.
 
 ### Stage 4 — Packaging and distribution
@@ -125,6 +126,9 @@ the driver package.
   validated settings restore.
 - [x] The backend wraps the driver's public file/settings APIs and the AST
   boundary guard still confines driver imports to the adapter.
+- [x] The A20 trend model and measurement-logging helper are ported into the
+  GUI-owned `dpo4desk.workflows` package, and the Trend page uses the backend
+  contract without direct driver imports.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

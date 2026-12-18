@@ -53,12 +53,14 @@ Implemented in the current scaffold:
 - Display page with intensity, persistence and screen-message read/apply/clear
   actions;
 - File page with PNG capture, waveform-CSV export, scope-settings save and
-  confirmed validated settings restore.
+  confirmed validated settings restore;
+- Trend page with bounded multi-series measurement polling, backpressure,
+  spike-preserving decimation, freeze/clear and optional CSV logging.
 
 Not yet migrated:
 
-- automation, logger, recipe, evidence, trend, scientific export, live-view and
-  log pages;
+- automation, logger, recipe, evidence, scientific export, live-view and log
+  pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

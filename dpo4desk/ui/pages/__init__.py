@@ -6,6 +6,7 @@ from .connection import ConnectionPage
 from .display import DisplayPage
 from .file import FilePage
 from .measurement import MeasurementPage
+from .trend import TrendPage
 from .trigger import TriggerPage
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "DisplayPage",
     "FilePage",
     "MeasurementPage",
+    "TrendPage",
     "TriggerPage",
 ]

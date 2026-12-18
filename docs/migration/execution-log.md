@@ -571,3 +571,53 @@
   it is not exposed in the migrated File page.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — trend workflow and page slice
+
+- **Run ID:** 2026-12-18-trend-slice-11
+- **Date/time UTC:** 2026-12-18T04:50:42Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A20 trend workflow and page
+- **Status:** PARTIAL — trend model, polling page and CSV logging pass locally;
+  the remaining automation/logger/recipe/evidence/export/live-log workflows remain.
+
+### Changes
+
+- `dpo4desk/workflows/trend.py` — ported the pure bounded trend model and
+  spike-preserving decimation.
+- `dpo4desk/workflows/measurement_logging.py` — ported A5 CSV measurement
+  logging and refactored it to the backend contract.
+- `dpo4desk/workflows/__init__.py` — workflow package exports.
+- `dpo4desk/ui/widgets/trend_plot.py` — multi-series trend plot for decimated
+  snapshots.
+- `dpo4desk/ui/pages/trend.py` — slot selection, poll interval/capacity/render
+  window controls, backpressure, freeze/clear and optional CSV logging.
+- `dpo4desk/ui/shell.py` — adds the Trend page to navigation/lifecycle.
+- `tests/test_workflows_trend.py`, `tests/test_workflows_measurement_logging.py`,
+  `tests/test_ui_trend.py` — model, logging and page coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `48 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `67 passed in 1.81s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- The trend page no longer imports driver modules; it consumes `dpo4desk`
+  workflows and backend measurement reads.
+- The source's optional measurement-unit legend is not migrated because the
+  backend deliberately leaves units unset until that readback is qualified.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
