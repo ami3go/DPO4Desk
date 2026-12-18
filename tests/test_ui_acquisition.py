@@ -42,6 +42,30 @@ def test_acquisition_page_controls_and_waveform(tmp_path, qtbot) -> None:
     qtbot.waitUntil(lambda: not acquisition.busy, timeout=3000)
     assert acquisition.state_label.text() == "Stopped"
 
+    assert not acquisition.average_count.isEnabled()
+    acquisition.acquisition_mode.setCurrentText("AVERAGE")
+    qtbot.waitUntil(lambda: acquisition.average_count.isEnabled(), timeout=3000)
+    acquisition.average_count.setCurrentText("32")
+    acquisition.record_length.setCurrentText("10k")
+    qtbot.mouseClick(acquisition.apply_setup_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(
+        lambda: backend.get_acquisition_setup().mode == "AVERAGE",
+        timeout=3000,
+    )
+    qtbot.waitUntil(lambda: not acquisition.busy, timeout=3000)
+    assert acquisition.acquisition_mode.currentText() == "AVERAGE"
+    assert acquisition.average_count.currentText() == "32"
+    assert acquisition.record_length.currentText() == "10k"
+
+    acquisition.record_length.setCurrentText("1k")
+    qtbot.mouseClick(acquisition.read_setup_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(
+        lambda: acquisition.record_length.currentText() == "10k",
+        timeout=3000,
+    )
+    qtbot.waitUntil(lambda: not acquisition.busy, timeout=3000)
+    assert acquisition.average_count.currentText() == "32"
+
     acquisition.channel.setValue(2)
     acquisition.points.setValue(128)
     qtbot.mouseClick(acquisition.read_button, Qt.MouseButton.LeftButton)

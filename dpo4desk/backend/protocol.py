@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 from .models import (
+    AcquisitionConfiguration,
     BackendCapabilities,
     ChannelConfiguration,
     EthernetProtocol,
@@ -71,6 +72,10 @@ class ScopeBackend(Protocol):
     def continuous_acquisition(self) -> None: ...
 
     def force_trigger(self) -> None: ...
+
+    def get_acquisition_setup(self) -> AcquisitionConfiguration: ...
+
+    def configure_acquisition(self, configuration: AcquisitionConfiguration) -> None: ...
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration: ...
 

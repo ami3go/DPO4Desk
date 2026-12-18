@@ -420,3 +420,50 @@
   configuration and sequence/trigger-holdoff controls remain unmigrated.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — acquisition setup slice
+
+- **Run ID:** 2026-12-18-acquisition-setup-slice-08
+- **Date/time UTC:** 2026-12-18T04:39:56Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 acquisition setup slice
+- **Status:** PARTIAL — acquisition mode/average-count/record-length setup
+  passes locally; remaining workflows and hardware qualification remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — added `AcquisitionConfiguration` and
+  `supports_acquisition_setup`.
+- `dpo4desk/backend/protocol.py` — added acquisition setup read/apply methods.
+- `dpo4desk/backend/simulator.py` — deterministic mode/average/record-length
+  state, validation, reset on connect and fault injection.
+- `dpo4desk/backend/driver.py` — maps public driver acquisition setup,
+  converts readback and advertises capability.
+- `dpo4desk/ui/pages/acquisition.py` — mode, average-count and record-length
+  controls with read/apply actions and average-count enablement.
+- `tests/test_ui_acquisition.py`, contract/adapter/simulator tests — setup
+  round-trip, enablement and fault coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `36 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `44 passed in 1.43s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Record-length UI labels (`1k`, `10k`, `100k`, `1M`, `10M`) are converted to
+  point counts at the GUI boundary; readback is converted back to labels.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

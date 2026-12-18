@@ -42,6 +42,7 @@ class BackendCapabilities:
     supports_screen_capture: bool
     supports_waveform_read: bool
     supports_acquisition_control: bool
+    supports_acquisition_setup: bool
     supports_channel_configuration: bool
     supports_math_configuration: bool
     supports_measurements: bool
@@ -135,6 +136,15 @@ class TriggerConfiguration:
     coupling: str | None = None
     level: float | None = None
     raw_level: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AcquisitionConfiguration:
+    """Acquisition mode, averaging and record-length setup."""
+
+    mode: str | None = None
+    average_count: int | None = None
+    record_length: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

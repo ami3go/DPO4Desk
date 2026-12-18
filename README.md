@@ -40,8 +40,9 @@ Implemented in the current scaffold:
 - initial composed GUI shell with a backend-backed Connection page
   (resource listing, Ethernet resource building, connect/disconnect, identity,
   capabilities, preferences and screen capture preview);
-- Acquisition page with run/stop/single/continuous/force controls, state
-  readback, waveform read and a decimated waveform plot;
+- Acquisition page with run/stop/single/continuous/force controls, acquisition
+  mode/average-count/record-length setup, state readback, waveform read and a
+  decimated waveform plot;
 - Channels page with CH1..CH4 labels, per-channel display/scale/position/
   offset/coupling/bandwidth/invert/probe-gain configuration, and MATH
   display/expression/scale/position configuration;

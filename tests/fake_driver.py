@@ -71,6 +71,13 @@ class MeasurementConfig:
     source2: str | None = None
 
 
+@dataclass(frozen=True)
+class AcquisitionConfig:
+    mode: str | None = None
+    average_count: str | int | None = None
+    record_length: str | float | int | None = None
+
+
 @dataclass
 class FakeMeasurementSetup:
     slot: int
@@ -165,6 +172,11 @@ class FakeScope:
         self.trigger_coupling = "DC"
         self.trigger_level = 1.0
         self.horizontal_position = 0.0
+        self.acquisition_setup = {
+            "mode": "SAMPLE",
+            "average_count": "16",
+            "record_length": "1000",
+        }
         FakeScope.instances.append(self)
 
     def connect(self) -> None:
@@ -201,6 +213,11 @@ class FakeScope:
         self.trigger_coupling = "DC"
         self.trigger_level = 1.0
         self.horizontal_position = 0.0
+        self.acquisition_setup = {
+            "mode": "SAMPLE",
+            "average_count": "16",
+            "record_length": "1000",
+        }
 
     def disconnect(self) -> None:
         self.disconnect_calls += 1
@@ -234,6 +251,17 @@ class FakeScope:
 
     def force_trigger_event(self) -> None:
         self.trigger_state = "TRIGGER"
+
+    def get_acquisition_setup(self) -> dict[str, str]:
+        return dict(self.acquisition_setup)
+
+    def configure_acquisition(self, config: AcquisitionConfig) -> None:
+        if config.mode is not None:
+            self.acquisition_setup["mode"] = str(config.mode).upper()
+        if config.average_count is not None:
+            self.acquisition_setup["average_count"] = str(config.average_count)
+        if config.record_length is not None:
+            self.acquisition_setup["record_length"] = str(config.record_length)
 
     def get_trigger_state(self) -> str:
         return self.trigger_state
@@ -369,6 +397,7 @@ def make_fake_driver_module() -> types.ModuleType:
     module.ChannelConfig = ChannelConfig  # type: ignore[attr-defined]
     module.MathConfig = MathConfig  # type: ignore[attr-defined]
     module.MeasurementConfig = MeasurementConfig  # type: ignore[attr-defined]
+    module.AcquisitionConfig = AcquisitionConfig  # type: ignore[attr-defined]
     module.list_visa_resources = lambda: ("USB0::0x0699::0x0401::FAKE0001::INSTR",)  # type: ignore[attr-defined]
     module.build_tcpip_instr_resource = _build_resource_instr  # type: ignore[attr-defined]
     module.build_tcpip_socket_resource = _build_resource_socket  # type: ignore[attr-defined]

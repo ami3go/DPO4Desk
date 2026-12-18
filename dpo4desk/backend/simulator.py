@@ -24,6 +24,7 @@ from .errors import (
     ScreenshotError,
 )
 from .models import (
+    AcquisitionConfiguration,
     BackendCapabilities,
     ChannelConfiguration,
     EthernetProtocol,
@@ -133,6 +134,7 @@ class SimulatorFaults:
     fail_math_configuration: bool = False
     fail_measurements: bool = False
     fail_trigger: bool = False
+    fail_acquisition_setup: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -163,6 +165,11 @@ class SimulatorBackend:
         self._trigger_coupling = "DC"
         self._trigger_level = 1.0
         self._horizontal_position = 0.0
+        self._acquisition_setup = AcquisitionConfiguration(
+            mode="SAMPLE",
+            average_count=16,
+            record_length=1000,
+        )
 
     @property
     def connected(self) -> bool:
@@ -232,6 +239,11 @@ class SimulatorBackend:
         self._trigger_coupling = "DC"
         self._trigger_level = 1.0
         self._horizontal_position = 0.0
+        self._acquisition_setup = AcquisitionConfiguration(
+            mode="SAMPLE",
+            average_count=16,
+            record_length=1000,
+        )
         return SIMULATED_IDENTITY
 
     def disconnect(self) -> None:
@@ -256,6 +268,7 @@ class SimulatorBackend:
             supports_screen_capture=True,
             supports_waveform_read=True,
             supports_acquisition_control=True,
+            supports_acquisition_setup=True,
             supports_channel_configuration=True,
             supports_math_configuration=True,
             supports_measurements=True,
@@ -302,6 +315,34 @@ class SimulatorBackend:
         self._require_connected()
         self._require_acquisition_control()
         self._trigger_state = "TRIGGER"
+
+    def get_acquisition_setup(self) -> AcquisitionConfiguration:
+        self._require_connected()
+        self._require_acquisition_setup()
+        return self._acquisition_setup
+
+    def configure_acquisition(self, configuration: AcquisitionConfiguration) -> None:
+        self._require_connected()
+        self._require_acquisition_setup()
+        updates: dict[str, object] = {}
+        if configuration.mode is not None:
+            mode = str(configuration.mode).strip().upper()
+            if mode not in {"SAMPLE", "PEAKDETECT", "HIRES", "AVERAGE", "ENVELOPE"}:
+                raise InvalidConfigurationError(f"Unsupported acquisition mode: {mode!r}.")
+            updates["mode"] = mode
+        if configuration.average_count is not None:
+            count = int(configuration.average_count)
+            if count not in {2, 4, 8, 16, 32, 64, 128, 256, 512}:
+                raise InvalidConfigurationError(
+                    "Average count must be one of 2, 4, 8, 16, 32, 64, 128, 256, 512."
+                )
+            updates["average_count"] = count
+        if configuration.record_length is not None:
+            length = int(configuration.record_length)
+            if length <= 0:
+                raise InvalidConfigurationError("Record length must be positive.")
+            updates["record_length"] = length
+        self._acquisition_setup = replace(self._acquisition_setup, **updates)
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         self._require_connected()
@@ -565,6 +606,10 @@ class SimulatorBackend:
     def _require_acquisition_control(self) -> None:
         if self._faults.fail_acquisition_control:
             raise AcquisitionFailedError("Simulated acquisition control failure.")
+
+    def _require_acquisition_setup(self) -> None:
+        if self._faults.fail_acquisition_setup:
+            raise BackendError("Simulated acquisition setup failure.")
 
     def _require_channel_configuration(self) -> None:
         if self._faults.fail_channel_configuration:

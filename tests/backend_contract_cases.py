@@ -7,6 +7,7 @@ import math
 import pytest
 
 from dpo4desk.backend import (
+    AcquisitionConfiguration,
     BackendCapabilities,
     BackendStateError,
     ChannelConfiguration,
@@ -67,6 +68,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.channels
     assert capabilities.supports_waveform_read
     assert capabilities.supports_acquisition_control
+    assert capabilities.supports_acquisition_setup
     assert capabilities.supports_channel_configuration
     assert capabilities.supports_math_configuration
     assert capabilities.supports_measurements
@@ -85,6 +87,22 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert backend.acquisition_running() is True
     backend.stop_acquisition()
     backend.force_trigger()
+
+    acquisition_setup = backend.get_acquisition_setup()
+    assert isinstance(acquisition_setup, AcquisitionConfiguration)
+    assert acquisition_setup.mode
+    assert acquisition_setup.record_length is not None
+    backend.configure_acquisition(
+        AcquisitionConfiguration(
+            mode="AVERAGE",
+            average_count=32,
+            record_length=10_000,
+        )
+    )
+    updated_setup = backend.get_acquisition_setup()
+    assert updated_setup.mode == "AVERAGE"
+    assert updated_setup.average_count == 32
+    assert updated_setup.record_length == 10_000
 
     channel = backend.get_channel_configuration(1)
     assert isinstance(channel, ChannelConfiguration)

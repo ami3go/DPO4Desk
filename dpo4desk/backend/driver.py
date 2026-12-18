@@ -24,6 +24,7 @@ from .errors import (
     UnsupportedCapabilityError,
 )
 from .models import (
+    AcquisitionConfiguration,
     BackendCapabilities,
     ChannelConfiguration,
     EthernetProtocol,
@@ -192,6 +193,10 @@ class TektronixDriverBackend:
                     "force_trigger_event",
                 )
             ),
+            supports_acquisition_setup=all(
+                callable(getattr(scope, name, None))
+                for name in ("get_acquisition_setup", "configure_acquisition")
+            ),
             supports_channel_configuration=all(
                 callable(getattr(scope, name, None))
                 for name in (
@@ -291,6 +296,41 @@ class TektronixDriverBackend:
             action()
         except Exception as exc:
             raise self._translate(exc, default=AcquisitionFailedError) from exc
+
+    def get_acquisition_setup(self) -> AcquisitionConfiguration:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_acquisition_setup", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_acquisition_setup()."
+            )
+        try:
+            data = reader()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return _acquisition_configuration_from_driver(data)
+
+    def configure_acquisition(self, configuration: AcquisitionConfiguration) -> None:
+        scope = self._require_scope()
+        writer = getattr(scope, "configure_acquisition", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose configure_acquisition()."
+            )
+        try:
+            from dpo4000_utils import AcquisitionConfig
+        except ImportError as exc:
+            raise self._unavailable() from exc
+        try:
+            writer(
+                AcquisitionConfig(
+                    mode=configuration.mode,
+                    average_count=configuration.average_count,
+                    record_length=configuration.record_length,
+                )
+            )
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         scope = self._require_scope()
@@ -735,6 +775,55 @@ def _channel_configuration_from_driver(
         invert=_optional_bool(data.get("invert")),
         probe_gain=_optional_float(data.get("probe_gain")),
     )
+
+
+_RECORD_LENGTH_POINTS_BY_LABEL = {
+    "1K": 1_000,
+    "10K": 10_000,
+    "100K": 100_000,
+    "1M": 1_000_000,
+    "10M": 10_000_000,
+}
+
+
+def _acquisition_configuration_from_driver(data: Any) -> AcquisitionConfiguration:
+    if not isinstance(data, dict):
+        raise DataDecodeError("Driver acquisition setup must be a mapping.")
+    mode = _optional_text(data.get("mode"))
+    return AcquisitionConfiguration(
+        mode=mode.upper() if mode else None,
+        average_count=_optional_int(data.get("average_count")),
+        record_length=_parse_record_length(data.get("record_length")),
+    )
+
+
+def _optional_int(value: Any) -> int | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        try:
+            return int(float(text))
+        except ValueError:
+            return None
+
+
+def _parse_record_length(value: Any) -> int | None:
+    if value is None:
+        return None
+    text = str(value).strip().upper()
+    if not text:
+        return None
+    if text in _RECORD_LENGTH_POINTS_BY_LABEL:
+        return _RECORD_LENGTH_POINTS_BY_LABEL[text]
+    try:
+        return int(float(text))
+    except ValueError:
+        return None
 
 
 def _trigger_configuration_from_driver(data: Any) -> TriggerConfiguration:

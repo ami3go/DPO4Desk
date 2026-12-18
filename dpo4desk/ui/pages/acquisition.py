@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
+    QComboBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -14,9 +15,23 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...backend import ScopeBackend, WaveformTrace
+from ...backend import AcquisitionConfiguration, ScopeBackend, WaveformTrace
 from ..widgets import WaveformPlot
 from ..workers import BackendTaskRunner
+
+ACQUISITION_MODES = ("SAMPLE", "PEAKDETECT", "HIRES", "AVERAGE", "ENVELOPE")
+AVERAGE_COUNTS = ("2", "4", "8", "16", "32", "64", "128", "256", "512")
+RECORD_LENGTH_LABELS = ("1k", "10k", "100k", "1M", "10M")
+RECORD_LENGTH_POINTS_BY_LABEL = {
+    "1K": 1_000,
+    "10K": 10_000,
+    "100K": 100_000,
+    "1M": 1_000_000,
+    "10M": 10_000_000,
+}
+RECORD_LENGTH_LABEL_BY_POINTS = dict(
+    zip(RECORD_LENGTH_POINTS_BY_LABEL.values(), RECORD_LENGTH_LABELS)
+)
 
 
 def _display_points(
@@ -94,6 +109,35 @@ class AcquisitionPage(QWidget):
         self.state_label.setObjectName("acquisitionState")
         controls_layout.addWidget(self.state_label)
         layout.addWidget(controls)
+
+        setup_group = QGroupBox("Acquisition setup")
+        setup_form = QFormLayout(setup_group)
+        self.acquisition_mode = QComboBox()
+        self.acquisition_mode.setEditable(True)
+        self.acquisition_mode.addItems(ACQUISITION_MODES)
+        self.acquisition_mode.setCurrentText("SAMPLE")
+        setup_form.addRow("Mode", self.acquisition_mode)
+        self.average_count = QComboBox()
+        self.average_count.setEditable(True)
+        self.average_count.addItems(AVERAGE_COUNTS)
+        self.average_count.setCurrentText("16")
+        setup_form.addRow("Average count", self.average_count)
+        self.record_length = QComboBox()
+        self.record_length.setEditable(True)
+        self.record_length.addItems(RECORD_LENGTH_LABELS)
+        self.record_length.setCurrentText("1k")
+        setup_form.addRow("Record length", self.record_length)
+        setup_buttons = QHBoxLayout()
+        self.read_setup_button = QPushButton("Read acquisition setup")
+        self.read_setup_button.clicked.connect(self._read_setup)
+        setup_buttons.addWidget(self.read_setup_button)
+        self.apply_setup_button = QPushButton("Apply acquisition setup")
+        self.apply_setup_button.clicked.connect(self._apply_setup)
+        setup_buttons.addWidget(self.apply_setup_button)
+        setup_buttons.addStretch(1)
+        setup_form.addRow(setup_buttons)
+        self.acquisition_mode.currentTextChanged.connect(self._update_average_count_enabled)
+        layout.addWidget(setup_group)
 
         waveform_group = QGroupBox("Waveform")
         waveform_layout = QVBoxLayout(waveform_group)
@@ -202,6 +246,60 @@ class AcquisitionPage(QWidget):
         self.backend.force_trigger()
         return self.backend.acquisition_running()
 
+    def _read_setup(self) -> None:
+        self._submit(
+            self.backend.get_acquisition_setup,
+            self._setup_loaded,
+            "Reading acquisition setup…",
+        )
+
+    def _apply_setup(self) -> None:
+        mode = self.acquisition_mode.currentText().strip().upper() or None
+        try:
+            average_count = (
+                _parse_average_count(self.average_count.currentText())
+                if mode == "AVERAGE"
+                else None
+            )
+            record_length = _parse_record_length(self.record_length.currentText())
+        except ValueError as exc:
+            self._set_status(str(exc), error=True)
+            return
+        configuration = AcquisitionConfiguration(
+            mode=mode,
+            average_count=average_count,
+            record_length=record_length,
+        )
+
+        def operation() -> AcquisitionConfiguration:
+            self.backend.configure_acquisition(configuration)
+            return self.backend.get_acquisition_setup()
+
+        self._submit(operation, self._setup_loaded, "Applying acquisition setup…")
+
+    def _setup_loaded(self, result: object) -> None:
+        configuration: AcquisitionConfiguration = result  # type: ignore[assignment]
+        if configuration.mode:
+            _set_combo_text(self.acquisition_mode, configuration.mode)
+        if configuration.average_count is not None:
+            _set_combo_text(self.average_count, str(configuration.average_count))
+        if configuration.record_length is not None:
+            _set_combo_text(
+                self.record_length,
+                _record_length_label(configuration.record_length),
+            )
+        self._update_average_count_enabled()
+        self._set_status("Loaded acquisition setup")
+
+    def _update_average_count_enabled(self) -> None:
+        enabled = (
+            self._connected
+            and not self._busy
+            and not self._closed
+            and self.acquisition_mode.currentText().strip().upper() == "AVERAGE"
+        )
+        self.average_count.setEnabled(enabled)
+
     def _read_waveform(self) -> None:
         channel = self.channel.value()
         points = self.points.value()
@@ -270,10 +368,15 @@ class AcquisitionPage(QWidget):
             self.force_button,
             self.refresh_state_button,
             self.read_button,
+            self.read_setup_button,
+            self.apply_setup_button,
         ):
             button.setEnabled(enabled)
         self.channel.setEnabled(enabled)
         self.points.setEnabled(enabled)
+        self.acquisition_mode.setEnabled(enabled)
+        self.record_length.setEnabled(enabled)
+        self._update_average_count_enabled()
         if not self._connected:
             self.state_label.setText("Disconnected")
 
@@ -281,6 +384,43 @@ class AcquisitionPage(QWidget):
         self.status_label.setText(message)
         self.status_label.setStyleSheet("color: #b91c1c;" if error else "")
         self.status_message.emit(message)
+
+
+def _parse_average_count(text: str) -> int | None:
+    value = text.strip()
+    if not value:
+        return None
+    try:
+        count = int(value)
+    except ValueError as exc:
+        raise ValueError("Average count must be one of the supported counts.") from exc
+    if count not in {int(item) for item in AVERAGE_COUNTS}:
+        raise ValueError("Average count must be one of the supported counts.")
+    return count
+
+
+def _parse_record_length(text: str) -> int | None:
+    value = text.strip()
+    if not value:
+        return None
+    upper = value.upper()
+    if upper in RECORD_LENGTH_POINTS_BY_LABEL:
+        return RECORD_LENGTH_POINTS_BY_LABEL[upper]
+    try:
+        points = int(float(value))
+    except ValueError as exc:
+        raise ValueError("Record length must be a positive point count or label.") from exc
+    if points <= 0:
+        raise ValueError("Record length must be a positive point count or label.")
+    return points
+
+
+def _record_length_label(points: int) -> str:
+    return RECORD_LENGTH_LABEL_BY_POINTS.get(points, str(points))
+
+
+def _set_combo_text(combo: QComboBox, text: str) -> None:
+    combo.setCurrentText(text)
 
 
 __all__ = ["AcquisitionPage"]

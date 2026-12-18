@@ -16,6 +16,7 @@ from .errors import (
     UnsupportedCapabilityError,
 )
 from .models import (
+    AcquisitionConfiguration,
     BackendCapabilities,
     ChannelConfiguration,
     EthernetProtocol,
@@ -32,6 +33,7 @@ from .protocol import ScopeBackend
 from .simulator import SimulatorBackend, SimulatorFaults
 
 __all__ = [
+    "AcquisitionConfiguration",
     "AcquisitionFailedError",
     "BackendCapabilities",
     "BackendError",

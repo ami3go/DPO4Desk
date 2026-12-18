@@ -57,7 +57,7 @@ the driver package.
 - [x] Measurement configuration and value readback.
 - [x] Trigger state/edge-configuration and horizontal-position controls.
 - [x] Acquisition run/stop/single/continuous/force and waveform display.
-- [ ] Acquisition mode/record-length setup controls.
+- [x] Acquisition mode/average-count/record-length setup controls.
 - Automation and recipe workflows.
 - Logger, retention, recovery and report review.
 - Scientific export, trend and evidence pages.
@@ -107,8 +107,9 @@ the driver package.
   implemented. Remaining pages are explicit placeholders.
 - [x] DPO4Desk preferences and output-path helpers are ported, and the connection
   page applies/persists connection preferences through the new namespace.
-- [x] The Acquisition page supports run/stop/single/continuous/force, state
-  readback, channel/point selection and a bounded waveform plot.
+- [x] The Acquisition page supports run/stop/single/continuous/force,
+  mode/average-count/record-length setup, state readback, channel/point
+  selection and a bounded waveform plot.
 - [x] The Channels page supports CH1..CH4 labels, per-channel configuration and
   MATH configuration.
 - [x] The Measurement page supports MEAS1..MEAS8 read/apply/value/disable
