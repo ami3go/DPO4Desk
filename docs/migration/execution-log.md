@@ -273,3 +273,50 @@
   page explicitly remains partial in the feature inventory.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — MATH configuration slice
+
+- **Run ID:** 2026-12-18-math-slice-05
+- **Date/time UTC:** 2026-12-18T04:29:02Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 MATH configuration slice
+- **Status:** PARTIAL — MATH read/apply passes locally; trigger, measurement and
+  the remaining workflows remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — added `MathConfiguration` and
+  `supports_math_configuration`.
+- `dpo4desk/backend/protocol.py` — added MATH configuration read/apply methods.
+- `dpo4desk/backend/simulator.py` — deterministic MATH display/expression/
+  scale/position state, reset on connect and fault injection.
+- `dpo4desk/backend/driver.py` — maps public driver MATH configuration and
+  capability detection.
+- `dpo4desk/ui/pages/channels.py` — added MATH display, expression, scale and
+  position controls plus read/apply actions.
+- `tests/test_ui_channels.py`, contract/adapter/simulator tests — MATH
+  round-trip, readback and fault coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `32 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `39 passed in 1.13s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- MATH conversion rejects non-mapping driver responses and uses `None` for
+  missing or unparseable optional values.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

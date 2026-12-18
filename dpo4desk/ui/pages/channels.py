@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...backend import ChannelConfiguration, ScopeBackend
+from ...backend import ChannelConfiguration, MathConfiguration, ScopeBackend
 from ..workers import BackendTaskRunner
 
 
@@ -112,6 +112,33 @@ class ChannelsPage(QWidget):
         config_form.addRow(config_buttons)
         layout.addWidget(config_group)
 
+        math_group = QGroupBox("Math channel configuration")
+        math_form = QFormLayout(math_group)
+        self.math_display = QCheckBox("Show MATH waveform")
+        math_form.addRow("Display", self.math_display)
+        self.math_define = QLineEdit("CH1+CH2")
+        math_form.addRow("Define expression", self.math_define)
+        self.math_scale = QLineEdit("")
+        math_form.addRow("Vertical scale", self.math_scale)
+        self.math_position = QLineEdit("")
+        math_form.addRow("Vertical position", self.math_position)
+        math_hint = QLabel(
+            "Uses MATH:DEFINE plus MATH:VERTICAL scale/position. Example expressions: "
+            "CH1+CH2, CH1-CH2, CH1*CH2."
+        )
+        math_hint.setWordWrap(True)
+        math_form.addRow(math_hint)
+        math_buttons = QHBoxLayout()
+        self.read_math_button = QPushButton("Read math config")
+        self.read_math_button.clicked.connect(self._read_math_config)
+        math_buttons.addWidget(self.read_math_button)
+        self.apply_math_button = QPushButton("Apply math config")
+        self.apply_math_button.clicked.connect(self._apply_math_config)
+        math_buttons.addWidget(self.apply_math_button)
+        math_buttons.addStretch(1)
+        math_form.addRow(math_buttons)
+        layout.addWidget(math_group)
+
         self.status_label = QLabel("Ready")
         self.status_label.setObjectName("channelsStatus")
         self.status_label.setWordWrap(True)
@@ -125,7 +152,10 @@ class ChannelsPage(QWidget):
             for edit in self.channel_labels.values():
                 edit.clear()
         elif not was_connected:
-            self._set_status("Connected; read labels or channel configuration to load values.")
+            self._set_status(
+                "Connected; read labels, channel configuration or MATH configuration to "
+                "load values."
+            )
         self._update_controls()
 
     def shutdown(self) -> None:
@@ -209,6 +239,40 @@ class ChannelsPage(QWidget):
         self.config_probe_gain.setText(_format_optional_float(configuration.probe_gain))
         self._set_status(f"Loaded CH{configuration.channel} configuration")
 
+    def _read_math_config(self) -> None:
+        self._submit(
+            self.backend.get_math_configuration,
+            self._math_config_loaded,
+            "Reading MATH configuration…",
+        )
+
+    def _apply_math_config(self) -> None:
+        try:
+            configuration = MathConfiguration(
+                display=self.math_display.isChecked(),
+                define=_optional_text(self.math_define.text()),
+                scale=_optional_float(self.math_scale.text(), "MATH scale"),
+                position=_optional_float(self.math_position.text(), "MATH position"),
+            )
+        except ValueError as exc:
+            self._set_status(str(exc), error=True)
+            return
+
+        def operation() -> MathConfiguration:
+            self.backend.configure_math(configuration)
+            return self.backend.get_math_configuration()
+
+        self._submit(operation, self._math_config_loaded, "Applying MATH configuration…")
+
+    def _math_config_loaded(self, result: object) -> None:
+        configuration: MathConfiguration = result  # type: ignore[assignment]
+        if configuration.display is not None:
+            self.math_display.setChecked(configuration.display)
+        self.math_define.setText(configuration.define or "")
+        self.math_scale.setText(_format_optional_float(configuration.scale))
+        self.math_position.setText(_format_optional_float(configuration.position))
+        self._set_status("Loaded MATH configuration")
+
     def _submit(self, operation, on_success, busy_message: str) -> None:
         if self._closed or self._busy or not self._connected:
             return
@@ -244,6 +308,8 @@ class ChannelsPage(QWidget):
             self.apply_labels_button,
             self.read_config_button,
             self.apply_config_button,
+            self.read_math_button,
+            self.apply_math_button,
         ):
             button.setEnabled(enabled)
         for edit in self.channel_labels.values():
@@ -258,6 +324,10 @@ class ChannelsPage(QWidget):
             self.config_bandwidth,
             self.config_invert,
             self.config_probe_gain,
+            self.math_display,
+            self.math_define,
+            self.math_scale,
+            self.math_position,
         ):
             widget.setEnabled(enabled)
 

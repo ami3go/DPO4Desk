@@ -43,6 +43,7 @@ class BackendCapabilities:
     supports_waveform_read: bool
     supports_acquisition_control: bool
     supports_channel_configuration: bool
+    supports_math_configuration: bool
     supports_decoded_bus_events: bool
 
 
@@ -70,6 +71,16 @@ class ChannelConfiguration:
     bandwidth: str | None = None
     invert: bool | None = None
     probe_gain: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MathConfiguration:
+    """GUI-facing MATH waveform configuration."""
+
+    display: bool | None = None
+    define: str | None = None
+    scale: float | None = None
+    position: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

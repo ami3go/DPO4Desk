@@ -28,6 +28,7 @@ from .models import (
     ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
+    MathConfiguration,
     WaveformPreamble,
     WaveformTrace,
 )
@@ -191,6 +192,10 @@ class TektronixDriverBackend:
                     "set_channel_label",
                 )
             ),
+            supports_math_configuration=all(
+                callable(getattr(scope, name, None))
+                for name in ("get_math_configuration", "configure_math")
+            ),
             supports_decoded_bus_events=decoded_supported,
         )
 
@@ -322,6 +327,42 @@ class TektronixDriverBackend:
         except Exception as exc:
             raise self._translate(exc, default=InvalidConfigurationError) from exc
 
+    def get_math_configuration(self) -> MathConfiguration:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_math_configuration", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_math_configuration()."
+            )
+        try:
+            data = reader()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return _math_configuration_from_driver(data)
+
+    def configure_math(self, configuration: MathConfiguration) -> None:
+        scope = self._require_scope()
+        writer = getattr(scope, "configure_math", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose configure_math()."
+            )
+        try:
+            from dpo4000_utils import MathConfig
+        except ImportError as exc:
+            raise self._unavailable() from exc
+        try:
+            writer(
+                MathConfig(
+                    display=configuration.display,
+                    define=configuration.define,
+                    scale=configuration.scale,
+                    position=configuration.position,
+                )
+            )
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
+
     def read_waveform(
         self,
         channel: int | str,
@@ -446,6 +487,17 @@ def _channel_configuration_from_driver(
         bandwidth=_optional_text(data.get("bandwidth")),
         invert=_optional_bool(data.get("invert")),
         probe_gain=_optional_float(data.get("probe_gain")),
+    )
+
+
+def _math_configuration_from_driver(data: Any) -> MathConfiguration:
+    if not isinstance(data, dict):
+        raise DataDecodeError("Driver MATH configuration must be a mapping.")
+    return MathConfiguration(
+        display=_optional_bool(data.get("display")),
+        define=_optional_text(data.get("define")),
+        scale=_optional_float(data.get("scale")),
+        position=_optional_float(data.get("position")),
     )
 
 

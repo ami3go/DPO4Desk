@@ -20,6 +20,7 @@ from .models import (
     ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
+    MathConfiguration,
     WaveformPreamble,
     WaveformTrace,
 )
@@ -40,6 +41,7 @@ __all__ = [
     "EthernetProtocol",
     "InstrumentIdentity",
     "InvalidConfigurationError",
+    "MathConfiguration",
     "NotConnectedError",
     "ScopeBackend",
     "ScreenshotError",

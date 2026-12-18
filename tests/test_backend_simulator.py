@@ -85,6 +85,14 @@ def test_simulator_empty_waveform_is_explicit() -> None:
                 backend.get_channel_configuration(1),
             ),
         ),
+        (
+            "fail_math_configuration",
+            BackendError,
+            lambda backend: (
+                backend.connect("SIM::RESOURCE::INSTR"),
+                backend.get_math_configuration(),
+            ),
+        ),
     ],
 )
 def test_simulator_fault_injection(fault: str, expected: type[Exception], call) -> None:

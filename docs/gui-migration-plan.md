@@ -53,7 +53,7 @@ the driver package.
 
 ### Stage 3 — Migrate remaining existing GUI capabilities
 - [x] Channel configuration and labels.
-- [ ] MATH channel configuration.
+- [x] MATH channel configuration.
 - Measurements and trigger configuration.
 - Acquisition controls and waveform display.
 - Automation and recipe workflows.
@@ -107,7 +107,8 @@ the driver package.
   page applies/persists connection preferences through the new namespace.
 - [x] The Acquisition page supports run/stop/single/continuous/force, state
   readback, channel/point selection and a bounded waveform plot.
-- [x] The Channels page supports CH1..CH4 labels and per-channel configuration.
+- [x] The Channels page supports CH1..CH4 labels, per-channel configuration and
+  MATH configuration.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

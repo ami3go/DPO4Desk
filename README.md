@@ -43,12 +43,13 @@ Implemented in the current scaffold:
 - Acquisition page with run/stop/single/continuous/force controls, state
   readback, waveform read and a decimated waveform plot;
 - Channels page with CH1..CH4 labels, per-channel display/scale/position/
-  offset/coupling/bandwidth/invert/probe-gain configuration.
+  offset/coupling/bandwidth/invert/probe-gain configuration, and MATH
+  display/expression/scale/position configuration.
 
 Not yet migrated:
 
-- MATH configuration, trigger, measurement, automation, logger, recipe,
-  evidence, trend, export, live-view, display and log pages;
+- trigger, measurement, automation, logger, recipe, evidence, trend, export,
+  live-view, display and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

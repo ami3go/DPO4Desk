@@ -28,6 +28,7 @@ from .models import (
     ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
+    MathConfiguration,
     WaveformPreamble,
     WaveformTrace,
 )
@@ -60,6 +61,15 @@ def _default_channel_configurations() -> dict[int, ChannelConfiguration]:
         )
         for channel in range(1, 5)
     }
+
+
+def _default_math_configuration() -> MathConfiguration:
+    return MathConfiguration(
+        display=False,
+        define="CH1+CH2",
+        scale=1.0,
+        position=0.0,
+    )
 
 
 def _png_chunk(tag: bytes, payload: bytes) -> bytes:
@@ -97,6 +107,7 @@ class SimulatorFaults:
     fail_waveform: bool = False
     fail_acquisition_control: bool = False
     fail_channel_configuration: bool = False
+    fail_math_configuration: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -118,6 +129,7 @@ class SimulatorBackend:
         self._acquiring = False
         self._channel_configs = _default_channel_configurations()
         self._channel_labels = {channel: "" for channel in range(1, 5)}
+        self._math_config = _default_math_configuration()
 
     @property
     def connected(self) -> bool:
@@ -178,6 +190,7 @@ class SimulatorBackend:
         self._acquiring = False
         self._channel_configs = _default_channel_configurations()
         self._channel_labels = {channel: "" for channel in range(1, 5)}
+        self._math_config = _default_math_configuration()
         return SIMULATED_IDENTITY
 
     def disconnect(self) -> None:
@@ -203,6 +216,7 @@ class SimulatorBackend:
             supports_waveform_read=True,
             supports_acquisition_control=True,
             supports_channel_configuration=True,
+            supports_math_configuration=True,
             supports_decoded_bus_events=False,
         )
 
@@ -281,6 +295,21 @@ class SimulatorBackend:
         self._channel_labels[channel_number] = clean_label
         return clean_label
 
+    def get_math_configuration(self) -> MathConfiguration:
+        self._require_connected()
+        self._require_math_configuration()
+        return self._math_config
+
+    def configure_math(self, configuration: MathConfiguration) -> None:
+        self._require_connected()
+        self._require_math_configuration()
+        updates = {
+            name: value
+            for name in ("display", "define", "scale", "position")
+            if (value := getattr(configuration, name)) is not None
+        }
+        self._math_config = replace(self._math_config, **updates)
+
     def read_waveform(
         self,
         channel: int | str,
@@ -345,6 +374,10 @@ class SimulatorBackend:
     def _require_channel_configuration(self) -> None:
         if self._faults.fail_channel_configuration:
             raise BackendError("Simulated channel configuration failure.")
+
+    def _require_math_configuration(self) -> None:
+        if self._faults.fail_math_configuration:
+            raise BackendError("Simulated MATH configuration failure.")
 
     @property
     def timeout_ms(self) -> int:

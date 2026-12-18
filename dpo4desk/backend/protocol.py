@@ -13,6 +13,7 @@ from .models import (
     ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
+    MathConfiguration,
     WaveformTrace,
 )
 
@@ -74,6 +75,10 @@ class ScopeBackend(Protocol):
     def get_channel_label(self, channel: int | str) -> str: ...
 
     def set_channel_label(self, channel: int | str, label: str) -> str: ...
+
+    def get_math_configuration(self) -> MathConfiguration: ...
+
+    def configure_math(self, configuration: MathConfiguration) -> None: ...
 
     def read_waveform(
         self,

@@ -55,6 +55,14 @@ class ChannelConfig:
     probe_gain: float | None = None
 
 
+@dataclass(frozen=True)
+class MathConfig:
+    display: bool | None = None
+    define: str | None = None
+    scale: float | None = None
+    position: float | None = None
+
+
 class FakePreamble:
     byte_width = 2
     encoding = "RIBINARY"
@@ -123,6 +131,12 @@ class FakeScope:
             for channel in range(1, 5)
         }
         self.channel_labels = {channel: "" for channel in range(1, 5)}
+        self.math_config = {
+            "display": "0",
+            "define": "CH1+CH2",
+            "scale": "1.0",
+            "position": "0",
+        }
         FakeScope.instances.append(self)
 
     def connect(self) -> None:
@@ -143,6 +157,12 @@ class FakeScope:
             for channel in range(1, 5)
         }
         self.channel_labels = {channel: "" for channel in range(1, 5)}
+        self.math_config = {
+            "display": "0",
+            "define": "CH1+CH2",
+            "scale": "1.0",
+            "position": "0",
+        }
 
     def disconnect(self) -> None:
         self.disconnect_calls += 1
@@ -206,6 +226,19 @@ class FakeScope:
     def set_channel_label(self, channel: int | str, label: str) -> None:
         self.channel_labels[int(channel)] = str(label)[:30]
 
+    def get_math_configuration(self) -> dict[str, str]:
+        return dict(self.math_config)
+
+    def configure_math(self, config: MathConfig) -> None:
+        for name in ("display", "define", "scale", "position"):
+            value = getattr(config, name)
+            if value is None:
+                continue
+            if name == "display":
+                self.math_config[name] = "1" if value else "0"
+            else:
+                self.math_config[name] = str(value)
+
     def supports_decoded_bus_events(self) -> bool:
         return False
 
@@ -222,6 +255,7 @@ def make_fake_driver_module() -> types.ModuleType:
     module = types.ModuleType("dpo4000_utils")
     module.DPO4000Scope = FakeScope  # type: ignore[attr-defined]
     module.ChannelConfig = ChannelConfig  # type: ignore[attr-defined]
+    module.MathConfig = MathConfig  # type: ignore[attr-defined]
     module.list_visa_resources = lambda: ("USB0::0x0699::0x0401::FAKE0001::INSTR",)  # type: ignore[attr-defined]
     module.build_tcpip_instr_resource = _build_resource_instr  # type: ignore[attr-defined]
     module.build_tcpip_socket_resource = _build_resource_socket  # type: ignore[attr-defined]

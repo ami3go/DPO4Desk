@@ -66,6 +66,25 @@ def test_channels_page_labels_and_configuration(tmp_path, qtbot) -> None:
     qtbot.waitUntil(lambda: not channels.busy, timeout=3000)
     assert channels.config_display.isChecked() is False
 
+    channels.math_display.setChecked(True)
+    channels.math_define.setText("CH1-CH2")
+    channels.math_scale.setText("0.2")
+    channels.math_position.setText("0.5")
+    qtbot.mouseClick(channels.apply_math_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(
+        lambda: backend.get_math_configuration().define == "CH1-CH2",
+        timeout=3000,
+    )
+    qtbot.waitUntil(lambda: not channels.busy, timeout=3000)
+    assert channels.math_display.isChecked() is True
+    assert channels.math_scale.text() == "0.2"
+    assert channels.math_position.text() == "0.5"
+
+    channels.math_define.setText("stale")
+    qtbot.mouseClick(channels.read_math_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: channels.math_define.text() == "CH1-CH2", timeout=3000)
+    qtbot.waitUntil(lambda: not channels.busy, timeout=3000)
+
     qtbot.mouseClick(connection.disconnect_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: not backend.connected, timeout=3000)
     qtbot.waitUntil(lambda: not channels.busy, timeout=3000)

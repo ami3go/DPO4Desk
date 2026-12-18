@@ -95,7 +95,7 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/composition/window.py` | 124 | 0 | `dpo4desk/ui/shell.py` | REBUILD | in progress — new composition shell exists | Rebuild the shallow shell and inject backend/controllers. |
 | `dpo4000_utils/gui_qt/desktop_window.py` | 459 | 2 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/display_window.py` | 250 | 1 | `dpo4desk/ui/pages/display.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
-| `dpo4000_utils/gui_qt/enhanced_window.py` | 590 | 1 | `dpo4desk/ui/pages/channels.py` | REBUILD | in progress — CH1..CH4 labels and channel configuration migrated; MATH sub-card pending | Legacy channel/MATH/display behavior; use as reference while rebuilding the composition UI. |
+| `dpo4000_utils/gui_qt/enhanced_window.py` | 590 | 1 | `dpo4desk/ui/pages/channels.py` | REBUILD | in progress — CH1..CH4 labels, channel configuration and MATH configuration migrated | Legacy channel/MATH/display behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/logger_binary_window.py` | 173 | 3 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_binary` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_buffer_window.py` | 525 | 6 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_buffer` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_bus_window.py` | 138 | 2 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_bus` behavior; preserve in the logger page/panels. |

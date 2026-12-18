@@ -12,6 +12,7 @@ from dpo4desk.backend import (
     ChannelConfiguration,
     InstrumentIdentity,
     InvalidConfigurationError,
+    MathConfiguration,
     NotConnectedError,
     ScopeBackend,
     WaveformTrace,
@@ -63,6 +64,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.supports_waveform_read
     assert capabilities.supports_acquisition_control
     assert capabilities.supports_channel_configuration
+    assert capabilities.supports_math_configuration
 
     assert backend.acquisition_running() is False
     backend.run_acquisition()
@@ -100,6 +102,18 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert backend.get_channel_label(2) == "Probe A"
     with pytest.raises(InvalidConfigurationError):
         backend.get_channel_configuration(5)
+
+    math_config = backend.get_math_configuration()
+    assert isinstance(math_config, MathConfiguration)
+    assert math_config.define is not None
+    backend.configure_math(
+        MathConfiguration(display=True, define="CH1-CH2", scale=0.2, position=0.5)
+    )
+    updated_math = backend.get_math_configuration()
+    assert updated_math.display is True
+    assert updated_math.define == "CH1-CH2"
+    assert updated_math.scale == pytest.approx(0.2)
+    assert updated_math.position == pytest.approx(0.5)
 
     png = backend.capture_screen_png()
     assert png.startswith(PNG_SIGNATURE)
