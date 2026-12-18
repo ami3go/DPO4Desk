@@ -1,0 +1,128 @@
+"""GUI-facing data models for the DPO4Desk backend contract.
+
+These types are owned by DPO4Desk. They deliberately mirror only the data the
+GUI needs, not the concrete driver classes, and they contain no PyVISA or SCPI
+semantics.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+
+
+@dataclass(frozen=True, slots=True)
+class InstrumentIdentity:
+    """Identity returned by an instrument backend.
+
+    ``raw`` is always the unmodified instrument response. Optional parsed
+    fields stay ``None`` when the backend cannot safely determine them.
+    """
+
+    raw: str
+    manufacturer: str | None = None
+    model: str | None = None
+    serial: str | None = None
+    firmware: str | None = None
+
+    def __str__(self) -> str:
+        return self.raw
+
+
+@dataclass(frozen=True, slots=True)
+class BackendCapabilities:
+    """Capabilities advertised by a backend for the connected instrument."""
+
+    name: str
+    model: str | None
+    is_simulated: bool
+    channels: tuple[int, ...]
+    supports_screen_capture: bool
+    supports_waveform_read: bool
+    supports_decoded_bus_events: bool
+
+
+class EthernetProtocol(str, Enum):
+    """Supported Ethernet resource forms for connection setup."""
+
+    VXI11 = "vxi11"
+    SOCKET = "socket"
+
+
+@dataclass(frozen=True, slots=True)
+class WaveformPreamble:
+    """Scaling metadata for one transferred waveform record."""
+
+    byte_width: int
+    encoding: str
+    binary_format: str
+    byte_order: str
+    record_point_count: int
+    point_format: str
+    x_unit: str
+    x_increment: float
+    x_zero: float
+    point_offset: float
+    y_unit: str
+    y_multiplier: float
+    y_offset: float
+    y_zero: float
+
+
+@dataclass(frozen=True, slots=True)
+class WaveformTrace:
+    """One waveform record in driver-neutral form.
+
+    ``samples`` contains raw instrument sample values. Use ``time_at`` and
+    ``voltage_at`` for scaled coordinates; the conversion uses the preamble
+    exactly as supplied by the backend.
+    """
+
+    source: str
+    label: str
+    start_index: int
+    stop_index: int
+    requested_encoding: str
+    preamble: WaveformPreamble
+    samples: Sequence[float]
+    acquired_at: datetime
+
+    @property
+    def sample_count(self) -> int:
+        return len(self.samples)
+
+    @property
+    def display_name(self) -> str:
+        label = self.label.strip()
+        if not label or label.upper() == self.source.upper():
+            return self.source
+        return f"{self.source} {label}"
+
+    def _validate_index(self, index: int) -> int:
+        value = int(index)
+        if value < 0 or value >= self.sample_count:
+            raise IndexError(f"Waveform sample index {value} is out of range.")
+        return value
+
+    def time_at(self, index: int) -> float:
+        value = self._validate_index(index)
+        return self.preamble.x_zero + self.preamble.x_increment * (
+            value - self.preamble.point_offset
+        )
+
+    def voltage_at(self, index: int) -> float:
+        value = self._validate_index(index)
+        raw = self.samples[value]
+        return (raw - self.preamble.y_offset) * self.preamble.y_multiplier + self.preamble.y_zero
+
+    def iter_times(self) -> Iterator[float]:
+        for index in range(self.sample_count):
+            yield self.time_at(index)
+
+    def iter_voltages(self) -> Iterator[float]:
+        for raw in self.samples:
+            yield (
+                (raw - self.preamble.y_offset) * self.preamble.y_multiplier + self.preamble.y_zero
+            )

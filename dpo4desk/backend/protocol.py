@@ -6,22 +6,57 @@ not expose VISA sessions, arbitrary SCPI, or the concrete driver object.
 
 from __future__ import annotations
 
-from typing import Any, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
+
+from .models import (
+    BackendCapabilities,
+    EthernetProtocol,
+    InstrumentIdentity,
+    WaveformTrace,
+)
 
 
 @runtime_checkable
 class ScopeBackend(Protocol):
-    """Minimal backend contract consumed by DPO4Desk presentation code."""
+    """Instrument operations consumed by DPO4Desk presentation code.
+
+    ``list_resources`` and ``build_resource`` are connection-setup helpers that
+    do not require a connected instrument. All other operations except
+    ``disconnect`` require an active connection and raise
+    ``NotConnectedError`` when called while disconnected.
+    """
 
     @property
     def connected(self) -> bool: ...
 
-    def connect(self, resource_name: str, *, timeout_ms: int = 20_000) -> str: ...
+    def list_resources(self) -> tuple[str, ...]: ...
+
+    def build_resource(
+        self,
+        host: str,
+        *,
+        protocol: EthernetProtocol = EthernetProtocol.VXI11,
+        port: int = 4000,
+    ) -> str: ...
+
+    def connect(
+        self,
+        resource_name: str,
+        *,
+        timeout_ms: int = 20_000,
+    ) -> InstrumentIdentity: ...
 
     def disconnect(self) -> None: ...
 
-    def query_identity(self) -> str: ...
+    def query_identity(self) -> InstrumentIdentity: ...
+
+    def capabilities(self) -> BackendCapabilities: ...
 
     def capture_screen_png(self) -> bytes: ...
 
-    def read_waveform(self, channel: int, *, points: int | None = None) -> Any: ...
+    def read_waveform(
+        self,
+        channel: int | str,
+        *,
+        points: int | None = None,
+    ) -> WaveformTrace: ...

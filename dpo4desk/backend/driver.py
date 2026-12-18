@@ -7,11 +7,30 @@ never returns the underlying PyVISA resource or concrete driver instance.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
-
-class DriverUnavailableError(RuntimeError):
-    """Raised when the separately installed instrument driver is unavailable."""
+from .errors import (
+    AcquisitionFailedError,
+    BackendError,
+    BackendStateError,
+    BackendTimeoutError,
+    BackendUnavailableError,
+    ConnectionFailedError,
+    DataDecodeError,
+    InvalidConfigurationError,
+    NotConnectedError,
+    ScreenshotError,
+    UnsupportedCapabilityError,
+)
+from .models import (
+    BackendCapabilities,
+    EthernetProtocol,
+    InstrumentIdentity,
+    WaveformPreamble,
+    WaveformTrace,
+)
+from .validation import normalize_channel, validate_point_count, validate_timeout_ms
 
 
 class TektronixDriverBackend:
@@ -19,72 +38,262 @@ class TektronixDriverBackend:
 
     def __init__(self) -> None:
         self._scope: Any | None = None
+        self._identity: InstrumentIdentity | None = None
 
     @property
     def connected(self) -> bool:
         return self._scope is not None
 
-    def connect(self, resource_name: str, *, timeout_ms: int = 20_000) -> str:
+    def list_resources(self) -> tuple[str, ...]:
+        try:
+            from dpo4000_utils import list_visa_resources
+        except ImportError as exc:
+            raise self._unavailable() from exc
+        try:
+            resources = list_visa_resources()
+        except Exception as exc:
+            raise self._translate(exc, default=ConnectionFailedError) from exc
+        return tuple(str(resource) for resource in resources)
+
+    def build_resource(
+        self,
+        host: str,
+        *,
+        protocol: EthernetProtocol = EthernetProtocol.VXI11,
+        port: int = 4000,
+    ) -> str:
+        value = str(host).strip()
+        if not value:
+            raise InvalidConfigurationError("Ethernet host must not be empty.")
+        try:
+            protocol_value = EthernetProtocol(protocol)
+        except ValueError as exc:
+            raise InvalidConfigurationError(
+                f"Unsupported Ethernet protocol: {protocol!r}."
+            ) from exc
+        if protocol_value is EthernetProtocol.VXI11:
+            try:
+                from dpo4000_utils import build_tcpip_instr_resource
+            except ImportError as exc:
+                raise self._unavailable() from exc
+            return build_tcpip_instr_resource(value)
+        if isinstance(port, bool):
+            raise InvalidConfigurationError("Socket port must be between 1 and 65535.")
+        try:
+            port_number = int(port)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Socket port must be between 1 and 65535.") from exc
+        if port_number < 1 or port_number > 65535:
+            raise InvalidConfigurationError("Socket port must be between 1 and 65535.")
+        try:
+            from dpo4000_utils import build_tcpip_socket_resource
+        except ImportError as exc:
+            raise self._unavailable() from exc
+        return build_tcpip_socket_resource(value, port_number)
+
+    def connect(
+        self,
+        resource_name: str,
+        *,
+        timeout_ms: int = 20_000,
+    ) -> InstrumentIdentity:
         if self.connected:
-            raise RuntimeError("Backend is already connected")
+            raise BackendStateError("Backend is already connected.")
+        resource = str(resource_name).strip()
+        if not resource:
+            raise InvalidConfigurationError("VISA resource cannot be empty.")
+        timeout = validate_timeout_ms(timeout_ms)
         try:
             from dpo4000_utils import DPO4000Scope
         except ImportError as exc:
-            raise DriverUnavailableError(
-                "The dpo4000-utils driver is not installed. Install DPO4Desk with "
-                "the driver extra."
-            ) from exc
+            raise self._unavailable() from exc
 
         scope = DPO4000Scope(
-            resource_name=resource_name,
+            resource_name=resource,
             auto_connect=False,
-            timeout_ms=timeout_ms,
+            timeout_ms=timeout,
             read_termination="\n",
             write_termination="\n",
         )
         try:
             scope.connect()
-            identity = scope.query_identity()
-        except BaseException:
-            try:
-                scope.disconnect()
-            except Exception:
-                pass
+            identity_text = scope.query_identity()
+        except BaseException as exc:
+            self._cleanup_scope(scope, exc)
+            if isinstance(exc, Exception):
+                raise self._translate(exc, default=ConnectionFailedError) from exc
             raise
+        if not isinstance(identity_text, str) or not identity_text.strip():
+            self._cleanup_scope(scope, DataDecodeError("Driver identity response was empty."))
+            raise DataDecodeError("Driver identity response was empty.")
+        identity = InstrumentIdentity(raw=identity_text)
         self._scope = scope
+        self._identity = identity
         return identity
 
     def disconnect(self) -> None:
         scope, self._scope = self._scope, None
-        if scope is not None:
+        self._identity = None
+        if scope is None:
+            return
+        try:
             scope.disconnect()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
 
-    def query_identity(self) -> str:
-        return self._require_scope().query_identity()
+    def query_identity(self) -> InstrumentIdentity:
+        scope = self._require_scope()
+        try:
+            identity_text = scope.query_identity()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        if not isinstance(identity_text, str) or not identity_text.strip():
+            raise DataDecodeError("Driver identity response was empty.")
+        identity = InstrumentIdentity(raw=identity_text)
+        self._identity = identity
+        return identity
+
+    def capabilities(self) -> BackendCapabilities:
+        scope = self._require_scope()
+        model = self._identity.model if self._identity is not None else None
+        decoded_supported = False
+        check = getattr(scope, "supports_decoded_bus_events", None)
+        if callable(check):
+            try:
+                decoded_supported = bool(check())
+            except Exception as exc:
+                raise self._translate(exc, default=BackendError) from exc
+        return BackendCapabilities(
+            name="dpo4000-utils",
+            model=model,
+            is_simulated=False,
+            channels=(1, 2, 3, 4),
+            supports_screen_capture=callable(getattr(scope, "read_screen_png", None)),
+            supports_waveform_read=callable(getattr(scope, "read_channel_waveform_data", None)),
+            supports_decoded_bus_events=decoded_supported,
+        )
 
     def capture_screen_png(self) -> bytes:
         scope = self._require_scope()
         capture = getattr(scope, "read_screen_png", None)
         if not callable(capture):
-            raise NotImplementedError(
+            raise UnsupportedCapabilityError(
                 "The installed driver version does not expose read_screen_png()."
             )
-        payload = capture()
+        try:
+            payload = capture()
+        except Exception as exc:
+            raise self._translate(exc, default=ScreenshotError) from exc
         if not isinstance(payload, bytes):
-            raise TypeError("Driver screen capture must return PNG bytes")
+            raise ScreenshotError("Driver screen capture must return PNG bytes.")
         return payload
 
-    def read_waveform(self, channel: int, *, points: int | None = None) -> Any:
+    def read_waveform(
+        self,
+        channel: int | str,
+        *,
+        points: int | None = None,
+    ) -> WaveformTrace:
         scope = self._require_scope()
+        channel_number = normalize_channel(channel)
+        count = validate_point_count(points)
         reader = getattr(scope, "read_channel_waveform_data", None)
         if not callable(reader):
-            raise NotImplementedError(
+            raise UnsupportedCapabilityError(
                 "The installed driver version does not expose read_channel_waveform_data()."
             )
-        kwargs = {} if points is None else {"point_count": points}
-        return reader(channel, **kwargs)
+        kwargs = {} if count is None else {"point_count": count}
+        try:
+            data = reader(channel_number, **kwargs)
+        except Exception as exc:
+            raise self._translate(exc, default=AcquisitionFailedError) from exc
+        return _waveform_trace_from_driver(data)
 
     def _require_scope(self) -> Any:
         if self._scope is None:
-            raise RuntimeError("Oscilloscope is not connected")
+            raise NotConnectedError("Oscilloscope is not connected.")
         return self._scope
+
+    def _unavailable(self) -> BackendUnavailableError:
+        return BackendUnavailableError(
+            "The dpo4000-utils driver is not installed. Install DPO4Desk with the driver extra."
+        )
+
+    @staticmethod
+    def _cleanup_scope(scope: Any, primary: BaseException) -> None:
+        try:
+            scope.disconnect()
+        except BaseException as cleanup_exc:  # noqa: BLE001 - preserve primary failure.
+            if hasattr(primary, "add_note"):
+                primary.add_note(f"Scope cleanup also failed: {cleanup_exc}")
+
+    @staticmethod
+    def _translate(exc: Exception, *, default: type[BackendError]) -> BackendError:
+        if isinstance(exc, BackendError):
+            return exc
+        try:
+            from dpo4000_utils import (
+                DPOCleanupError,
+                DPOConnectionError,
+                DPOImageCaptureError,
+                DPONotConnectedError,
+                DPOProtocolError,
+                DPOSettingsError,
+                DPOTimeoutError,
+                DPOWaveformError,
+            )
+        except ImportError:
+            return default(str(exc) or type(exc).__name__)
+        mappings: tuple[tuple[type[BaseException], type[BackendError]], ...] = (
+            (DPONotConnectedError, NotConnectedError),
+            (DPOTimeoutError, BackendTimeoutError),
+            (DPOConnectionError, ConnectionFailedError),
+            (DPOWaveformError, AcquisitionFailedError),
+            (DPOImageCaptureError, ScreenshotError),
+            (DPOProtocolError, DataDecodeError),
+            (DPOSettingsError, BackendError),
+            (DPOCleanupError, BackendError),
+        )
+        for source_type, target_type in mappings:
+            if isinstance(exc, source_type):
+                return target_type(str(exc) or type(exc).__name__)
+        return default(str(exc) or type(exc).__name__)
+
+
+def _waveform_trace_from_driver(data: Any) -> WaveformTrace:
+    try:
+        preamble = data.preamble
+        converted_preamble = WaveformPreamble(
+            byte_width=int(preamble.byte_width),
+            encoding=str(preamble.encoding),
+            binary_format=str(preamble.binary_format),
+            byte_order=str(preamble.byte_order),
+            record_point_count=int(preamble.record_point_count),
+            point_format=str(preamble.point_format),
+            x_unit=str(preamble.x_unit),
+            x_increment=float(preamble.x_increment),
+            x_zero=float(preamble.x_zero),
+            point_offset=float(preamble.point_offset),
+            y_unit=str(preamble.y_unit),
+            y_multiplier=float(preamble.y_multiplier),
+            y_offset=float(preamble.y_offset),
+            y_zero=float(preamble.y_zero),
+        )
+        acquired_at = data.acquired_at
+        if not isinstance(acquired_at, datetime):
+            raise TypeError("acquired_at must be a datetime")
+        return WaveformTrace(
+            source=str(data.source),
+            label=str(data.label),
+            start_index=int(data.start_index),
+            stop_index=int(data.stop_index),
+            requested_encoding=str(data.requested_encoding),
+            preamble=converted_preamble,
+            samples=tuple(float(sample) for sample in data.samples),
+            acquired_at=acquired_at,
+        )
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise DataDecodeError("Driver waveform data could not be converted.") from exc
+
+
+__all__ = ["TektronixDriverBackend"]

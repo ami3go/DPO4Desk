@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import pytest
+
+from dpo4desk.backend import (
+    AcquisitionFailedError,
+    ConnectionFailedError,
+    DataDecodeError,
+    NotConnectedError,
+    ScreenshotError,
+    SimulatorBackend,
+    SimulatorFaults,
+)
+from tests.backend_contract_cases import PNG_SIGNATURE, assert_backend_contract
+
+
+def test_simulator_satisfies_backend_contract() -> None:
+    assert_backend_contract(SimulatorBackend())
+
+
+def test_simulator_is_deterministic() -> None:
+    first = SimulatorBackend()
+    second = SimulatorBackend()
+    for backend in (first, second):
+        backend.connect("SIM::RESOURCE::INSTR", timeout_ms=500)
+    first_png = first.capture_screen_png()
+    second_png = second.capture_screen_png()
+    assert first_png == second_png
+    assert first_png.startswith(PNG_SIGNATURE)
+    first_trace = first.read_waveform(2, points=64)
+    second_trace = second.read_waveform(2, points=64)
+    assert first_trace.samples == second_trace.samples
+    assert first_trace.preamble == second_trace.preamble
+    assert first_trace.acquired_at == second_trace.acquired_at
+
+
+def test_simulator_empty_waveform_is_explicit() -> None:
+    backend = SimulatorBackend(faults=SimulatorFaults(empty_waveform=True))
+    backend.connect("SIM::RESOURCE::INSTR")
+    trace = backend.read_waveform(1, points=100)
+    assert trace.sample_count == 0
+    assert trace.preamble.record_point_count == 0
+
+
+@pytest.mark.parametrize(
+    ("fault", "expected", "call"),
+    [
+        (
+            "fail_connect",
+            ConnectionFailedError,
+            lambda backend: backend.connect("SIM::RESOURCE::INSTR"),
+        ),
+        (
+            "fail_screenshot",
+            ScreenshotError,
+            lambda backend: (backend.connect("SIM::RESOURCE::INSTR"), backend.capture_screen_png()),
+        ),
+        (
+            "fail_waveform",
+            AcquisitionFailedError,
+            lambda backend: (
+                backend.connect("SIM::RESOURCE::INSTR"),
+                backend.read_waveform(1, points=10),
+            ),
+        ),
+        (
+            "malformed_waveform",
+            DataDecodeError,
+            lambda backend: (
+                backend.connect("SIM::RESOURCE::INSTR"),
+                backend.read_waveform(1, points=10),
+            ),
+        ),
+    ],
+)
+def test_simulator_fault_injection(fault: str, expected: type[Exception], call) -> None:
+    backend = SimulatorBackend(faults=SimulatorFaults(**{fault: True}))
+    with pytest.raises(expected):
+        call(backend)
+
+
+def test_simulator_failed_disconnect_clears_state_first() -> None:
+    backend = SimulatorBackend(faults=SimulatorFaults(fail_disconnect=True))
+    backend.connect("SIM::RESOURCE::INSTR")
+    with pytest.raises(ConnectionFailedError):
+        backend.disconnect()
+    assert not backend.connected
+    with pytest.raises(NotConnectedError):
+        backend.query_identity()

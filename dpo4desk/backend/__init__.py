@@ -1,6 +1,50 @@
 """Backend adapters that isolate the GUI from instrument-driver details."""
 
+from .driver import TektronixDriverBackend
+from .errors import (
+    AcquisitionFailedError,
+    BackendError,
+    BackendStateError,
+    BackendTimeoutError,
+    BackendUnavailableError,
+    ConnectionFailedError,
+    DataDecodeError,
+    DriverUnavailableError,
+    InvalidConfigurationError,
+    NotConnectedError,
+    ScreenshotError,
+    UnsupportedCapabilityError,
+)
+from .models import (
+    BackendCapabilities,
+    EthernetProtocol,
+    InstrumentIdentity,
+    WaveformPreamble,
+    WaveformTrace,
+)
 from .protocol import ScopeBackend
-from .driver import DriverUnavailableError, TektronixDriverBackend
+from .simulator import SimulatorBackend, SimulatorFaults
 
-__all__ = ["DriverUnavailableError", "ScopeBackend", "TektronixDriverBackend"]
+__all__ = [
+    "AcquisitionFailedError",
+    "BackendCapabilities",
+    "BackendError",
+    "BackendStateError",
+    "BackendTimeoutError",
+    "BackendUnavailableError",
+    "ConnectionFailedError",
+    "DataDecodeError",
+    "DriverUnavailableError",
+    "EthernetProtocol",
+    "InstrumentIdentity",
+    "InvalidConfigurationError",
+    "NotConnectedError",
+    "ScopeBackend",
+    "ScreenshotError",
+    "SimulatorBackend",
+    "SimulatorFaults",
+    "TektronixDriverBackend",
+    "UnsupportedCapabilityError",
+    "WaveformPreamble",
+    "WaveformTrace",
+]

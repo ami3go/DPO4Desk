@@ -1,0 +1,86 @@
+"""Shared contract assertions for every ScopeBackend implementation."""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from dpo4desk.backend import (
+    BackendCapabilities,
+    BackendStateError,
+    InstrumentIdentity,
+    InvalidConfigurationError,
+    NotConnectedError,
+    ScopeBackend,
+    WaveformTrace,
+)
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def assert_backend_contract(backend: ScopeBackend) -> None:
+    assert isinstance(backend, ScopeBackend)
+    assert not backend.connected
+
+    with pytest.raises(NotConnectedError):
+        backend.query_identity()
+    with pytest.raises(NotConnectedError):
+        backend.capabilities()
+    with pytest.raises(NotConnectedError):
+        backend.capture_screen_png()
+    with pytest.raises(NotConnectedError):
+        backend.read_waveform(1)
+
+    resources = backend.list_resources()
+    assert isinstance(resources, tuple)
+    assert all(isinstance(resource, str) and resource for resource in resources)
+    resource = resources[0] if resources else "TEST::DPO4DESK::INSTR"
+
+    assert backend.build_resource("192.0.2.10") == "TCPIP0::192.0.2.10::INSTR"
+    assert backend.build_resource("192.0.2.10", protocol="socket", port=4000) == (
+        "TCPIP0::192.0.2.10::4000::SOCKET"
+    )
+    with pytest.raises(InvalidConfigurationError):
+        backend.build_resource("")
+
+    with pytest.raises(InvalidConfigurationError):
+        backend.connect(resource, timeout_ms=0)
+
+    identity = backend.connect(resource, timeout_ms=1234)
+    assert isinstance(identity, InstrumentIdentity)
+    assert identity.raw
+    assert backend.connected
+    with pytest.raises(BackendStateError):
+        backend.connect(resource)
+
+    assert backend.query_identity().raw == identity.raw
+    capabilities = backend.capabilities()
+    assert isinstance(capabilities, BackendCapabilities)
+    assert capabilities.name
+    assert capabilities.channels
+    assert capabilities.supports_waveform_read
+
+    png = backend.capture_screen_png()
+    assert png.startswith(PNG_SIGNATURE)
+
+    trace = backend.read_waveform("1", points=32)
+    assert isinstance(trace, WaveformTrace)
+    assert trace.source == "CH1"
+    assert trace.sample_count == 32
+    assert trace.preamble.record_point_count == 32
+    assert trace.start_index == 1
+    assert trace.stop_index == 32
+    assert math.isfinite(trace.voltage_at(0))
+    assert trace.time_at(0) == pytest.approx(trace.preamble.x_zero)
+
+    with pytest.raises(InvalidConfigurationError):
+        backend.read_waveform(5)
+    with pytest.raises(InvalidConfigurationError):
+        backend.read_waveform(1, points=0)
+
+    backend.disconnect()
+    assert not backend.connected
+    backend.disconnect()  # Idempotent.
+    with pytest.raises(NotConnectedError):
+        backend.capture_screen_png()

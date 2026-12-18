@@ -1,0 +1,252 @@
+"""Deterministic offline backend for DPO4Desk.
+
+The simulator is intentionally independent of PyVISA, network access and the
+real driver. It implements the same contract as ``TektronixDriverBackend`` and
+is used by GUI development, Qt smoke tests and contract tests.
+"""
+
+from __future__ import annotations
+
+import math
+import struct
+import zlib
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+from .errors import (
+    AcquisitionFailedError,
+    BackendStateError,
+    ConnectionFailedError,
+    DataDecodeError,
+    InvalidConfigurationError,
+    NotConnectedError,
+    ScreenshotError,
+)
+from .models import (
+    BackendCapabilities,
+    EthernetProtocol,
+    InstrumentIdentity,
+    WaveformPreamble,
+    WaveformTrace,
+)
+from .validation import normalize_channel, validate_point_count, validate_timeout_ms
+
+SIMULATED_RESOURCE = "USB0::0x0699::0x0401::SIM0001::INSTR"
+SIMULATED_IDENTITY = InstrumentIdentity(
+    raw="TEKTRONIX,DPO4054,SIM0001,1.0.0",
+    manufacturer="TEKTRONIX",
+    model="DPO4054",
+    serial="SIM0001",
+    firmware="1.0.0",
+)
+_SIMULATED_ACQUIRED_AT = datetime(2026, 1, 1, tzinfo=timezone.utc)
+_DEFAULT_POINTS = 1000
+
+
+def _png_chunk(tag: bytes, payload: bytes) -> bytes:
+    checksum = zlib.crc32(tag + payload) & 0xFFFFFFFF
+    return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", checksum)
+
+
+def _build_png(width: int = 160, height: int = 120) -> bytes:
+    """Build a deterministic RGB PNG without optional image dependencies."""
+
+    scanlines = bytearray()
+    for y in range(height):
+        scanlines.append(0)  # PNG filter type: None
+        for x in range(width):
+            scanlines.extend((x % 256, y % 256, (x + y) % 256))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", header)
+        + _png_chunk(b"IDAT", zlib.compress(bytes(scanlines), level=9))
+        + _png_chunk(b"IEND", b"")
+    )
+
+
+_SIMULATED_PNG = _build_png()
+
+
+@dataclass(slots=True)
+class SimulatorFaults:
+    """Reproducible failure switches for simulator tests."""
+
+    fail_connect: bool = False
+    fail_disconnect: bool = False
+    fail_screenshot: bool = False
+    fail_waveform: bool = False
+    empty_waveform: bool = False
+    malformed_waveform: bool = False
+
+
+class SimulatorBackend:
+    """Offline implementation of :class:`dpo4desk.backend.ScopeBackend`."""
+
+    def __init__(
+        self,
+        *,
+        faults: SimulatorFaults | None = None,
+        resources: tuple[str, ...] = (SIMULATED_RESOURCE,),
+    ) -> None:
+        self._faults = faults or SimulatorFaults()
+        self._resources = tuple(str(resource) for resource in resources)
+        self._connected = False
+        self._resource = ""
+        self._timeout_ms = 20_000
+
+    @property
+    def connected(self) -> bool:
+        return self._connected
+
+    @property
+    def resource_name(self) -> str:
+        return self._resource
+
+    def list_resources(self) -> tuple[str, ...]:
+        return self._resources
+
+    def build_resource(
+        self,
+        host: str,
+        *,
+        protocol: EthernetProtocol = EthernetProtocol.VXI11,
+        port: int = 4000,
+    ) -> str:
+        value = str(host).strip()
+        if not value:
+            raise InvalidConfigurationError("Ethernet host must not be empty.")
+        try:
+            protocol_value = EthernetProtocol(protocol)
+        except ValueError as exc:
+            raise InvalidConfigurationError(
+                f"Unsupported Ethernet protocol: {protocol!r}."
+            ) from exc
+        if protocol_value is EthernetProtocol.VXI11:
+            return f"TCPIP0::{value}::INSTR"
+        if isinstance(port, bool):
+            raise InvalidConfigurationError("Socket port must be between 1 and 65535.")
+        try:
+            port_number = int(port)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Socket port must be between 1 and 65535.") from exc
+        if port_number < 1 or port_number > 65535:
+            raise InvalidConfigurationError("Socket port must be between 1 and 65535.")
+        return f"TCPIP0::{value}::{port_number}::SOCKET"
+
+    def connect(
+        self,
+        resource_name: str,
+        *,
+        timeout_ms: int = 20_000,
+    ) -> InstrumentIdentity:
+        if self._connected:
+            raise BackendStateError("Backend is already connected.")
+        resource = str(resource_name).strip()
+        if not resource:
+            raise InvalidConfigurationError("VISA resource cannot be empty.")
+        timeout = validate_timeout_ms(timeout_ms)
+        if self._faults.fail_connect:
+            raise ConnectionFailedError(f"Simulated connection failure for {resource}.")
+        self._resource = resource
+        self._timeout_ms = timeout
+        self._connected = True
+        return SIMULATED_IDENTITY
+
+    def disconnect(self) -> None:
+        was_connected = self._connected
+        self._connected = False
+        self._resource = ""
+        if was_connected and self._faults.fail_disconnect:
+            raise ConnectionFailedError("Simulated disconnect failure.")
+
+    def query_identity(self) -> InstrumentIdentity:
+        self._require_connected()
+        return SIMULATED_IDENTITY
+
+    def capabilities(self) -> BackendCapabilities:
+        self._require_connected()
+        return BackendCapabilities(
+            name="simulator",
+            model=SIMULATED_IDENTITY.model,
+            is_simulated=True,
+            channels=(1, 2, 3, 4),
+            supports_screen_capture=True,
+            supports_waveform_read=True,
+            supports_decoded_bus_events=False,
+        )
+
+    def capture_screen_png(self) -> bytes:
+        self._require_connected()
+        if self._faults.fail_screenshot:
+            raise ScreenshotError("Simulated screen capture failure.")
+        return _SIMULATED_PNG
+
+    def read_waveform(
+        self,
+        channel: int | str,
+        *,
+        points: int | None = None,
+    ) -> WaveformTrace:
+        self._require_connected()
+        channel_number = normalize_channel(channel)
+        if self._faults.fail_waveform:
+            raise AcquisitionFailedError("Simulated waveform acquisition failure.")
+        if self._faults.malformed_waveform:
+            raise DataDecodeError("Simulated malformed waveform data.")
+        count = validate_point_count(points)
+        if count is None:
+            count = _DEFAULT_POINTS
+        if self._faults.empty_waveform:
+            samples: tuple[float, ...] = ()
+        else:
+            amplitude = 50.0 + 5.0 * channel_number
+            samples = tuple(
+                round(
+                    amplitude * math.sin(2.0 * math.pi * index / max(count, 1)) + 100.0,
+                    6,
+                )
+                for index in range(count)
+            )
+        preamble = WaveformPreamble(
+            byte_width=2,
+            encoding="RIBINARY",
+            binary_format="RI",
+            byte_order="LSBFirst",
+            record_point_count=len(samples),
+            point_format="Y",
+            x_unit="s",
+            x_increment=1.0e-6,
+            x_zero=0.0,
+            point_offset=0.0,
+            y_unit="V",
+            y_multiplier=0.01,
+            y_offset=0.0,
+            y_zero=0.0,
+        )
+        return WaveformTrace(
+            source=f"CH{channel_number}",
+            label=f"Simulated CH{channel_number}",
+            start_index=1,
+            stop_index=max(len(samples), 0),
+            requested_encoding="RIBINARY",
+            preamble=preamble,
+            samples=samples,
+            acquired_at=_SIMULATED_ACQUIRED_AT,
+        )
+
+    def _require_connected(self) -> None:
+        if not self._connected:
+            raise NotConnectedError("Oscilloscope is not connected.")
+
+    @property
+    def timeout_ms(self) -> int:
+        return self._timeout_ms
+
+
+__all__ = [
+    "SIMULATED_IDENTITY",
+    "SIMULATED_RESOURCE",
+    "SimulatorBackend",
+    "SimulatorFaults",
+]
