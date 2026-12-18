@@ -43,6 +43,7 @@ class BackendCapabilities:
     channels: tuple[int, ...]
     supports_screen_capture: bool
     supports_waveform_read: bool
+    supports_enabled_waveforms: bool
     supports_acquisition_control: bool
     supports_acquisition_setup: bool
     supports_display_settings: bool
@@ -53,6 +54,7 @@ class BackendCapabilities:
     supports_measurements: bool
     supports_trigger: bool
     supports_horizontal_position: bool
+    supports_horizontal_scale: bool
     supports_decoded_bus_events: bool
 
 

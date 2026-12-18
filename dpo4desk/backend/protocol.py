@@ -148,9 +148,17 @@ class ScopeBackend(Protocol):
 
     def nudge_horizontal_position(self, delta: float) -> float: ...
 
+    def get_horizontal_scale(self) -> float: ...
+
     def read_waveform(
         self,
         channel: int | str,
         *,
         points: int | None = None,
     ) -> WaveformTrace: ...
+
+    def read_enabled_waveforms(
+        self,
+        *,
+        points: int | None = None,
+    ) -> tuple[WaveformTrace, ...]: ...

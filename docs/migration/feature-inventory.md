@@ -88,7 +88,7 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/composition/pages/evidence.py` | 292 | 4 | `dpo4desk/ui/pages/evidence.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/live_waveform.py` | 608 | 2 | `dpo4desk/ui/pages/live_waveform.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/recipe.py` | 523 | 2 | `dpo4desk/ui/pages/recipe.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
-| `dpo4000_utils/gui_qt/composition/pages/scientific_export.py` | 185 | 2 | `dpo4desk/ui/pages/scientific_export.py` | ADAPT | workflow ported; GUI page not yet started | Composition page; replace driver imports with backend services/models. |
+| `dpo4000_utils/gui_qt/composition/pages/scientific_export.py` | 185 | 2 | `dpo4desk/ui/pages/scientific_export.py` | ADAPT | migrated — backend-driven NPZ/DPOZ export page exists | Composition page; replaced driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/trend.py` | 508 | 2 | `dpo4desk/ui/pages/trend.py` | ADAPT | migrated — backend-driven trend page exists | Composition page; replaced driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/trigger.py` | 527 | 1 | `dpo4desk/ui/pages/trigger.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/services.py` | 307 | 1 | `dpo4desk/ui/controllers.py` | ADAPT | not started | Keep explicit controllers; replace surface delegates with backend/service dependencies. |
@@ -136,9 +136,9 @@ dpo4desk/
 | `rules.py` | 547 | A16 rule engine | PORTED to `dpo4desk/workflows/rules.py` (pure rules engine). |
 | `evidence.py` | 802 | A18 evidence bundles | PORT to `dpo4desk/workflows/evidence.py`. |
 | `trend.py` | 290 | A20 measurement trend model | PORTED to `dpo4desk/workflows/trend.py` (pure model) and used by the migrated Trend page. |
-| `scientific_export.py` | 737 | A21 scientific export/import | PORTED to `dpo4desk/workflows/scientific_export.py`; GUI page pending. |
+| `scientific_export.py` | 737 | A21 scientific export/import | PORTED to `dpo4desk/workflows/scientific_export.py`; used by the migrated Export page. |
 | `live_stream.py` | 557 | A22 live waveform scheduling | PORT to `dpo4desk/workflows/live_stream.py`; backend supplies data. |
-| `acquisition_context.py` | 112 | A21/evidence export context | PORT to `dpo4desk/workflows/acquisition_context.py`; use backend readbacks. |
+| `acquisition_context.py` | 112 | A21/evidence export context | PORTED to `dpo4desk/workflows/acquisition_context.py`; uses backend readbacks. |
 | `baseline_capture.py`, `baseline_compare.py` | 715 | Baseline/regression workflows; inspect reachability | INSPECT, then port if the composed GUI exposes these operations. |
 | `control.py` | 1350 | Models, validators and SCPI builders | SPLIT: presentation models/validators to `dpo4desk/models/`; SCPI builders stay in driver and are wrapped by the adapter. |
 | `bus.py` | 418 | BusConfig model and SCPI builders | SPLIT: GUI DTO to `dpo4desk/models/`; SCPI stays in driver. |

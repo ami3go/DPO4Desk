@@ -671,3 +671,52 @@
 - The scientific-export workflow is ported but its GUI page is not yet built.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — scientific export page and acquisition context
+
+- **Run ID:** 2026-12-18-export-page-13
+- **Date/time UTC:** 2026-12-18T04:59:03Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A21 export page and export metadata
+- **Status:** PARTIAL — Export page, enabled-channel reads and acquisition
+  context pass locally; evidence, automation, logger and remaining pages remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` and `protocol.py` — added enabled-channel
+  waveform reads, horizontal-scale readback and corresponding capabilities.
+- `dpo4desk/backend/simulator.py` and `driver.py` — implement/map enabled
+  waveform reads and horizontal scale.
+- `dpo4desk/workflows/acquisition_context.py` — ported A21 read-only context
+  collection to the backend contract.
+- `dpo4desk/ui/pages/scientific_export.py` — format/record-size/storage/context
+  controls, output path and background NPZ/DPOZ export.
+- `dpo4desk/ui/shell.py` — adds the Export page to navigation/lifecycle.
+- `tests/test_workflows_acquisition_context.py`, `tests/test_ui_export.py`,
+  contract/simulator/adapter tests — context, enabled-channel, scale and export
+  coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `59 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `113 passed in 2.06s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- The Export page captures enabled channels through `read_enabled_waveforms`,
+  records producer/identity metadata and optional acquisition context, and
+  writes the archive on the backend worker.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

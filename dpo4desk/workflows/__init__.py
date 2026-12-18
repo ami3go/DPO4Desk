@@ -1,5 +1,6 @@
 """GUI-owned, framework-neutral application workflows."""
 
+from .acquisition_context import ACQUISITION_CONTEXT_VERSION, read_acquisition_context
 from .measurement_logging import (
     MEASUREMENT_SLOTS,
     MeasurementLogResult,
@@ -48,6 +49,7 @@ from .trend import (
 )
 
 __all__ = [
+    "ACQUISITION_CONTEXT_VERSION",
     "DEFAULT_RENDER_POINTS",
     "DEFAULT_TREND_CAPACITY",
     "MAX_TREND_CAPACITY",
@@ -82,6 +84,7 @@ __all__ = [
     "infer_scientific_format",
     "normalize_measurement_slots",
     "normalize_scientific_format",
+    "read_acquisition_context",
     "recipe_result_values",
     "rule_set_from_mapping",
     "rule_set_to_mapping",

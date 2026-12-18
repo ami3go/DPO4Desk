@@ -263,6 +263,14 @@ class FakeScope:
         points = int(kwargs.get("point_count", 16))
         return FakeWaveform(int(channel), points)
 
+    def read_enabled_waveforms(self, **kwargs: Any) -> dict[str, FakeWaveform]:
+        points = int(kwargs.get("point_count", 16))
+        return {
+            f"CH{channel}": FakeWaveform(channel, points)
+            for channel in range(1, 5)
+            if self.channel_configs[channel]["display"] == "1"
+        }
+
     def get_acquisition_state(self) -> bool:
         return self.acquiring
 
@@ -394,6 +402,9 @@ class FakeScope:
     def nudge_horizontal_position(self, delta: str | float) -> float:
         self.horizontal_position += float(delta)
         return self.horizontal_position
+
+    def get_horizontal_scale(self) -> float:
+        return 1.0e-3
 
     def get_channel_configuration(self, channel: int | str) -> dict[str, str]:
         return dict(self.channel_configs[int(channel)])

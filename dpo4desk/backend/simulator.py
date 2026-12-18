@@ -200,6 +200,7 @@ class SimulatorBackend:
         self._trigger_coupling = "DC"
         self._trigger_level = 1.0
         self._horizontal_position = 0.0
+        self._horizontal_scale = 1.0e-3
         self._acquisition_setup = AcquisitionConfiguration(
             mode="SAMPLE",
             average_count=16,
@@ -275,6 +276,7 @@ class SimulatorBackend:
         self._trigger_coupling = "DC"
         self._trigger_level = 1.0
         self._horizontal_position = 0.0
+        self._horizontal_scale = 1.0e-3
         self._acquisition_setup = AcquisitionConfiguration(
             mode="SAMPLE",
             average_count=16,
@@ -304,6 +306,7 @@ class SimulatorBackend:
             channels=(1, 2, 3, 4),
             supports_screen_capture=True,
             supports_waveform_read=True,
+            supports_enabled_waveforms=True,
             supports_acquisition_control=True,
             supports_acquisition_setup=True,
             supports_display_settings=True,
@@ -314,6 +317,7 @@ class SimulatorBackend:
             supports_measurements=True,
             supports_trigger=True,
             supports_horizontal_position=True,
+            supports_horizontal_scale=True,
             supports_decoded_bus_events=False,
         )
 
@@ -690,6 +694,11 @@ class SimulatorBackend:
         self._horizontal_position += change
         return self._horizontal_position
 
+    def get_horizontal_scale(self) -> float:
+        self._require_connected()
+        self._require_trigger()
+        return self._horizontal_scale
+
     def read_waveform(
         self,
         channel: int | str,
@@ -744,6 +753,18 @@ class SimulatorBackend:
             preamble=preamble,
             samples=samples,
             acquired_at=_SIMULATED_ACQUIRED_AT,
+        )
+
+    def read_enabled_waveforms(
+        self,
+        *,
+        points: int | None = None,
+    ) -> tuple[WaveformTrace, ...]:
+        self._require_connected()
+        return tuple(
+            self.read_waveform(channel, points=points)
+            for channel in range(1, 5)
+            if self._channel_configs[channel].display
         )
 
     def _require_connected(self) -> None:

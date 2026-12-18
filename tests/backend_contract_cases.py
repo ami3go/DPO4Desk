@@ -73,6 +73,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.name
     assert capabilities.channels
     assert capabilities.supports_waveform_read
+    assert capabilities.supports_enabled_waveforms
     assert capabilities.supports_acquisition_control
     assert capabilities.supports_acquisition_setup
     assert capabilities.supports_display_settings
@@ -83,6 +84,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.supports_measurements
     assert capabilities.supports_trigger
     assert capabilities.supports_horizontal_position
+    assert capabilities.supports_horizontal_scale
 
     assert backend.acquisition_running() is False
     backend.run_acquisition()
@@ -246,6 +248,13 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert trace.time_at(0) == pytest.approx(trace.preamble.x_zero)
     assert len(trace.time_values()) == trace.sample_count
     assert len(trace.voltage_values()) == trace.sample_count
+    enabled = backend.read_enabled_waveforms(points=8)
+    assert isinstance(enabled, tuple)
+    assert enabled
+    assert all(isinstance(item, WaveformTrace) for item in enabled)
+    assert all(item.sample_count == 8 for item in enabled)
+    scale = backend.get_horizontal_scale()
+    assert scale > 0
 
     with pytest.raises(InvalidConfigurationError):
         backend.read_waveform(5)

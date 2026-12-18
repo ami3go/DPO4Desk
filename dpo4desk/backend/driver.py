@@ -188,6 +188,7 @@ class TektronixDriverBackend:
             channels=(1, 2, 3, 4),
             supports_screen_capture=callable(getattr(scope, "read_screen_png", None)),
             supports_waveform_read=callable(getattr(scope, "read_channel_waveform_data", None)),
+            supports_enabled_waveforms=callable(getattr(scope, "read_enabled_waveforms", None)),
             supports_acquisition_control=all(
                 callable(getattr(scope, name, None))
                 for name in (
@@ -259,6 +260,7 @@ class TektronixDriverBackend:
                     "nudge_horizontal_position",
                 )
             ),
+            supports_horizontal_scale=callable(getattr(scope, "get_horizontal_scale", None)),
             supports_decoded_bus_events=decoded_supported,
         )
 
@@ -799,6 +801,18 @@ class TektronixDriverBackend:
         except Exception as exc:
             raise self._translate(exc, default=InvalidConfigurationError) from exc
 
+    def get_horizontal_scale(self) -> float:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_horizontal_scale", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_horizontal_scale()."
+            )
+        try:
+            return float(reader())
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+
     def read_waveform(
         self,
         channel: int | str,
@@ -819,6 +833,27 @@ class TektronixDriverBackend:
         except Exception as exc:
             raise self._translate(exc, default=AcquisitionFailedError) from exc
         return _waveform_trace_from_driver(data)
+
+    def read_enabled_waveforms(
+        self,
+        *,
+        points: int | None = None,
+    ) -> tuple[WaveformTrace, ...]:
+        scope = self._require_scope()
+        count = validate_point_count(points)
+        reader = getattr(scope, "read_enabled_waveforms", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose read_enabled_waveforms()."
+            )
+        kwargs = {} if count is None else {"point_count": count}
+        try:
+            data = reader(**kwargs)
+        except Exception as exc:
+            raise self._translate(exc, default=AcquisitionFailedError) from exc
+        if not isinstance(data, dict):
+            raise DataDecodeError("Driver enabled-waveform data must be a mapping.")
+        return tuple(_waveform_trace_from_driver(data[key]) for key in sorted(data))
 
     def _require_scope(self) -> Any:
         if self._scope is None:
