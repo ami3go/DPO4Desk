@@ -60,15 +60,17 @@ Implemented in the current scaffold:
   A5 measurement logging, acquisition context, the A15 recipe sequencer, the
   A18 evidence bundle and the A21 scientific export/import implementation;
 - Export page for enabled-channel NPZ/DPOZ scientific export with optional
-  acquisition context.
+  acquisition context;
+- Recipe page with JSON load/save, backend-target execution, step table and
+  pause/resume/cancel controls.
 
 The waveform DTO preserves raw sample arrays so export/evidence/logger
 workflows can remain lossless.
 
 Not yet migrated:
 
-- automation/logger workflows and pages, recipe and evidence GUI pages,
-  live-view and log pages;
+- automation/logger workflows and pages, the evidence GUI page, live-view and
+  log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

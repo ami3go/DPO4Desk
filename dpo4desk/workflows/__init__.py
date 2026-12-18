@@ -43,6 +43,7 @@ from .recipe import (
     recipe_from_mapping,
     recipe_to_mapping,
 )
+from .recipe_target import BackendRecipeTarget
 from .rules import (
     CompareOperator,
     LogicOperator,
@@ -101,6 +102,7 @@ __all__ = [
     "SCIENTIFIC_SCHEMA_VERSION",
     "SUPPORTED_EVIDENCE_VERSIONS",
     "SUPPORTED_RECIPE_VERSIONS",
+    "BackendRecipeTarget",
     "CompareOperator",
     "ConditionInvalidPolicy",
     "EvidenceArtifact",

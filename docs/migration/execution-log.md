@@ -769,3 +769,51 @@
   unmigrated composition Evidence page; it will return with that page slice.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — recipe page and backend target
+
+- **Run ID:** 2026-12-18-recipe-page-15
+- **Date/time UTC:** 2026-12-18T05:07:17Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 Recipe GUI slice
+- **Status:** PARTIAL — recipe load/save/run/progress and pause/resume/cancel
+  controls pass locally; evidence page, automation/logger and remaining work
+  remain.
+
+### Changes
+
+- `dpo4desk/workflows/recipe_target.py` — recipe-compatible facade over the
+  backend with method aliases for the supported operations.
+- `dpo4desk/workflows/__init__.py` — exports `BackendRecipeTarget`.
+- `dpo4desk/ui/pages/recipe.py` — JSON load/save, step table, backend-worker run,
+  progress signals and pause/resume/cancel actions.
+- `dpo4desk/ui/shell.py` — adds the Recipe page to navigation/lifecycle.
+- `tests/test_workflows_recipe_target.py`, `tests/test_ui_recipe.py` — target
+  facade, recipe execution and Qt page coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `85 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `226 passed in 2.32s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Recipe steps for unmigrated bus/reference/advanced-trigger operations still
+  fail preflight; supported acquisition/channel/MATH/display/measurement/file
+  operations execute through the backend.
+- Progress callbacks are emitted as Qt signals from the worker and applied on
+  the GUI thread.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
