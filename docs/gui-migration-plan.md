@@ -39,12 +39,14 @@ the driver package.
 - Add Qt offscreen smoke tests.
 
 ### Stage 2 — Extract connection and acquisition vertical slice
-- Implement a fake backend with deterministic identity, image and waveform data.
-- Route connection, identity, screen capture and waveform acquisition through
-  the backend contract.
-- Remove direct driver/session imports from widgets and page controllers.
-- Preserve timeout, cancellation, worker-thread and disconnect semantics.
-- Add adapter contract tests against mocked public driver objects.
+- [x] Implement a fake backend with deterministic identity, image and waveform data.
+- [x] Route connection, identity and screen capture through the backend contract.
+- [ ] Route waveform acquisition display through the backend contract.
+- [x] Remove direct driver/session imports from migrated widgets and page controllers.
+- [ ] Preserve timeout, cancellation, worker-thread and disconnect semantics.
+  (Initial background task runner, disconnect cleanup and timeout validation exist;
+  the persistent-session parity work remains.)
+- [x] Add adapter contract tests against mocked public driver objects.
 
 ### Stage 3 — Migrate remaining existing GUI capabilities
 - Channel configuration and labels.
@@ -79,11 +81,27 @@ the driver package.
    documentation.
 6. Simulators, mocks and hosted CI never count as physical HIL evidence.
 
-## Initial implementation notes
+## Current progress (2026-12-18)
 
-The first commit is intentionally a small scaffold. It does not yet contain the
-legacy full GUI. The driver adapter uses the driver's documented/public
-`query_identity()`, `read_screen_png()` and `read_channel_waveform_data()`
-methods; the waveform point limit is passed as `point_count`. This adapter
-must still be exercised with mocked driver instances before it is considered
-production-ready.
+- [x] Feature inventory for every source GUI Python file and consumed driver module
+  is recorded in [`docs/migration/feature-inventory.md`](migration/feature-inventory.md).
+- [x] Architecture decisions for workflow ownership, legacy-chain handling and the
+  driver import allowlist are recorded in
+  [`docs/migration/decisions/0001-gui-extraction-boundaries.md`](migration/decisions/0001-gui-extraction-boundaries.md).
+- [x] Typed backend models, application-facing errors, capability declarations and an
+  expanded `ScopeBackend` contract are implemented.
+- [x] `SimulatorBackend` provides deterministic identity, waveform, PNG and fault
+  injection data without VISA or network access.
+- [x] `TektronixDriverBackend` translates the public driver API, maps driver errors
+  and cleans up partial connections. Driver imports remain lazy and confined to the
+  adapter module.
+- [x] Contract tests, adapter tests with a fake driver and the AST-based import
+  boundary test pass locally.
+- [x] The initial composition shell and a backend-backed Connection page are
+  implemented. Remaining pages are explicit placeholders.
+- [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
+
+The adapter uses the driver's documented/public `query_identity()`,
+`read_screen_png()` and `read_channel_waveform_data()` methods; the waveform
+point limit is passed as `point_count`. Mocked-driver tests now exercise the
+adapter, but no physical instrument has been accessed.

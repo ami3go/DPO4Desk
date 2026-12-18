@@ -1,0 +1,95 @@
+"""Composition shell for the DPO4Desk desktop application."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QMainWindow,
+    QStackedWidget,
+    QWidget,
+)
+
+from ..backend import ScopeBackend
+from .pages import ConnectionPage
+from .workers import BackendTaskRunner
+
+_PENDING_PAGES = (
+    "Channels",
+    "Acquisition",
+    "Trigger",
+    "Measurement",
+    "Automation",
+    "Logger",
+    "Recipe",
+    "Evidence",
+    "Trend",
+    "Export",
+    "Live View",
+    "Display",
+    "Log",
+)
+
+
+class MainWindow(QMainWindow):
+    """Shallow QMainWindow with explicit page navigation and backend injection."""
+
+    def __init__(
+        self,
+        backend: ScopeBackend,
+        *,
+        backend_name: str = "backend",
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.backend = backend
+        self.runner = BackendTaskRunner(self)
+        self.setWindowTitle("DPO4Desk")
+        self.resize(1100, 700)
+
+        central = QWidget(self)
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(8)
+
+        self.navigation = QListWidget()
+        self.navigation.setObjectName("pageNavigation")
+        self.navigation.setFixedWidth(180)
+        self.stack = QStackedWidget()
+        self.stack.setObjectName("pageStack")
+
+        self.connection_page = ConnectionPage(self.backend, self.runner)
+        self._add_page("Connection", self.connection_page)
+        for title in _PENDING_PAGES:
+            placeholder = QLabel(f"{title}\n\nNot yet migrated to the composed GUI.")
+            placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            placeholder.setObjectName(f"placeholder{title.replace(' ', '')}")
+            self._add_page(title, placeholder)
+
+        self.navigation.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.navigation.setCurrentRow(0)
+
+        layout.addWidget(self.navigation)
+        layout.addWidget(self.stack, 1)
+        self.setCentralWidget(central)
+
+        self.connection_page.status_message.connect(self.statusBar().showMessage)
+        self.connection_page.connected_changed.connect(self._on_connection_changed)
+        self.statusBar().showMessage(f"Ready. DPO4Desk using the {backend_name} backend.")
+
+    def _add_page(self, title: str, widget: QWidget) -> None:
+        self.navigation.addItem(title)
+        self.stack.addWidget(widget)
+
+    def _on_connection_changed(self, connected: bool) -> None:
+        if connected:
+            self.statusBar().showMessage("Instrument connected.")
+        else:
+            self.statusBar().showMessage("Ready. DPO4Desk (disconnected).")
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self.runner.shutdown(2000)
+        super().closeEvent(event)

@@ -12,6 +12,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -24,9 +25,17 @@ jobs:
           cache: pip
       - name: Install project
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
-      - name: Ruff
+      - name: Ruff check
         run: ruff check dpo4desk tests
+      - name: Ruff format
+        run: ruff format --check dpo4desk tests
+      - name: Dependency consistency
+        run: python -m pip check
       - name: Offline tests
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q
+      - name: Offscreen application smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m dpo4desk.app --simulator --startup-check

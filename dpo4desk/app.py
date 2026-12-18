@@ -2,26 +2,49 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
+from collections.abc import Sequence
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     try:
-        from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
     except ImportError as exc:
         raise SystemExit("Install the GUI dependencies with pip install -e '.[dev]'.") from exc
 
-    app = QApplication(sys.argv)
-    window = QMainWindow()
-    window.setWindowTitle("DPO4Desk")
-    window.resize(1100, 700)
-    label = QLabel(
-        "DPO4Desk GUI extraction has started. The existing PySide6 interface "
-        "is being migrated in vertical slices."
+    from .backend import SimulatorBackend, TektronixDriverBackend
+    from .ui import MainWindow
+
+    parser = argparse.ArgumentParser(
+        prog="dpo4desk",
+        description="Standalone PySide6 application for Tektronix DPO4000-family scopes.",
     )
-    label.setMargin(24)
-    window.setCentralWidget(label)
+    parser.add_argument(
+        "--simulator",
+        action="store_true",
+        help="Use the deterministic offline backend instead of the real driver.",
+    )
+    parser.add_argument(
+        "--startup-check",
+        action="store_true",
+        help="Exit shortly after showing the window (used by offscreen smoke tests).",
+    )
+    args, qt_args = parser.parse_known_args(list(argv) if argv is not None else sys.argv[1:])
+    app = QApplication([sys.argv[0] if argv is None else "dpo4desk", *qt_args])
+
+    if args.simulator:
+        backend = SimulatorBackend()
+        backend_name = "simulator"
+    else:
+        backend = TektronixDriverBackend()
+        backend_name = "dpo4000-utils"
+
+    window = MainWindow(backend, backend_name=backend_name)
     window.show()
+    if args.startup_check:
+        QTimer.singleShot(2500, app.quit)
     return app.exec()
 
 

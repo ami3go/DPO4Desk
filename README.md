@@ -17,12 +17,75 @@ is consumed through its public Python API.
   application services. GUI widgets must not open VISA resources or issue raw
   SCPI commands directly.
 
+The extracted backend contract is defined in `dpo4desk.backend.protocol`.
+`TektronixDriverBackend` is the only production module allowed to import
+`dpo4000_utils`; `SimulatorBackend` implements the same contract without VISA,
+network access or hardware.
+
 ## Migration status
 
-The repository has been initialized for the GUI extraction. The migration is
-being performed incrementally on a feature branch; the driver repository is
-not modified by this project.
+The migration is being performed incrementally on
+`feature/extract-gui-from-driver`; the driver repository is not modified by
+this project.
 
-The first migration stage preserves the existing PySide6 interface and feature
-set, then establishes a standalone install/build/test workflow. No physical
-instrument qualification is implied by source migration or simulated tests.
+Implemented in the current scaffold:
+
+- typed backend models, errors and an expanded `ScopeBackend` contract;
+- deterministic simulator with reproducible identity, waveform and PNG data;
+- real adapter with lazy driver imports, error mapping and lifecycle cleanup;
+- contract tests run against both the simulator and a mocked driver;
+- AST-based import-boundary test;
+- initial composed GUI shell with a backend-backed Connection page
+  (resource listing, Ethernet resource building, connect/disconnect, identity,
+  capabilities and screen capture preview).
+
+Not yet migrated:
+
+- channels, acquisition, trigger, measurement, automation, logger, recipe,
+  evidence, trend, export, live-view, display and log pages;
+- the full persistent-session worker and GUI preference migration;
+- packaging, Windows CI and hosted-CI evidence gates.
+
+`REBUILD` entries in
+[`docs/migration/feature-inventory.md`](docs/migration/feature-inventory.md)
+mean the historical inheritance window is not copied; its behavior must be
+covered by tests in the new composition UI. See the
+[`ADR`](docs/migration/decisions/0001-gui-extraction-boundaries.md) for the
+ownership and legacy-chain decisions.
+
+## Development
+
+A Python 3.10+ environment with the project and development extras is enough
+for offline development:
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e ".[dev]"
+QT_QPA_PLATFORM=offscreen python -m pytest -q
+ruff check dpo4desk tests
+ruff format --check dpo4desk tests
+```
+
+Install the separately released driver only when exercising the real adapter:
+
+```bash
+python -m pip install -e ".[driver]"
+```
+
+Run the GUI without hardware using the simulator:
+
+```bash
+dpo4desk --simulator
+```
+
+For an offscreen smoke run:
+
+```bash
+QT_QPA_PLATFORM=offscreen dpo4desk --simulator --startup-check
+```
+
+Normal development and CI are offline and simulator/mock based. Simulator and
+hosted CI results are not physical HIL evidence. Do not connect to physical
+hardware without explicit operator authorization and an exclusive bench
+reservation.
