@@ -24,6 +24,7 @@ from .models import (
     MeasurementConfiguration,
     MeasurementReading,
     MeasurementSetup,
+    TriggerConfiguration,
     WaveformPreamble,
     WaveformTrace,
 )
@@ -54,6 +55,7 @@ __all__ = [
     "SimulatorBackend",
     "SimulatorFaults",
     "TektronixDriverBackend",
+    "TriggerConfiguration",
     "UnsupportedCapabilityError",
     "WaveformPreamble",
     "WaveformTrace",

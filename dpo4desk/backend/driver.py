@@ -32,6 +32,7 @@ from .models import (
     MeasurementConfiguration,
     MeasurementReading,
     MeasurementSetup,
+    TriggerConfiguration,
     WaveformPreamble,
     WaveformTrace,
 )
@@ -213,6 +214,22 @@ class TektronixDriverBackend:
                     "disable_measurement",
                     "disable_all_measurements",
                     "read_measurement_value",
+                )
+            ),
+            supports_trigger=all(
+                callable(getattr(scope, name, None))
+                for name in (
+                    "get_trigger_state",
+                    "get_trigger_configuration",
+                    "configure_edge_trigger",
+                )
+            ),
+            supports_horizontal_position=all(
+                callable(getattr(scope, name, None))
+                for name in (
+                    "get_horizontal_position",
+                    "set_horizontal_position",
+                    "nudge_horizontal_position",
                 )
             ),
             supports_decoded_bus_events=decoded_supported,
@@ -493,6 +510,106 @@ class TektronixDriverBackend:
         except Exception as exc:
             raise self._translate(exc, default=BackendError) from exc
 
+    def get_trigger_state(self) -> str:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_trigger_state", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_trigger_state()."
+            )
+        try:
+            state = reader()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return str(state).strip()
+
+    def get_trigger_configuration(self) -> TriggerConfiguration:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_trigger_configuration", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_trigger_configuration()."
+            )
+        try:
+            data = reader()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return _trigger_configuration_from_driver(data)
+
+    def configure_edge_trigger(
+        self,
+        *,
+        source: str,
+        slope: str,
+        coupling: str,
+        mode: str,
+        level: float,
+    ) -> None:
+        scope = self._require_scope()
+        writer = getattr(scope, "configure_edge_trigger", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose configure_edge_trigger()."
+            )
+        try:
+            level_value = float(level)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Trigger level must be numeric.") from exc
+        try:
+            writer(
+                source=source,
+                slope=slope,
+                coupling=coupling,
+                mode=mode,
+                level=level_value,
+            )
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
+
+    def get_horizontal_position(self) -> float:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_horizontal_position", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_horizontal_position()."
+            )
+        try:
+            return float(reader())
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+
+    def set_horizontal_position(self, position: float) -> None:
+        scope = self._require_scope()
+        writer = getattr(scope, "set_horizontal_position", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose set_horizontal_position()."
+            )
+        try:
+            value = float(position)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Horizontal position must be numeric.") from exc
+        try:
+            writer(value)
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
+
+    def nudge_horizontal_position(self, delta: float) -> float:
+        scope = self._require_scope()
+        action = getattr(scope, "nudge_horizontal_position", None)
+        if not callable(action):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose nudge_horizontal_position()."
+            )
+        try:
+            change = float(delta)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Horizontal nudge must be numeric.") from exc
+        try:
+            return float(action(change))
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
+
     def read_waveform(
         self,
         channel: int | str,
@@ -617,6 +734,24 @@ def _channel_configuration_from_driver(
         bandwidth=_optional_text(data.get("bandwidth")),
         invert=_optional_bool(data.get("invert")),
         probe_gain=_optional_float(data.get("probe_gain")),
+    )
+
+
+def _trigger_configuration_from_driver(data: Any) -> TriggerConfiguration:
+    if not isinstance(data, dict):
+        raise DataDecodeError("Driver trigger configuration must be a mapping.")
+    trigger_type = str(data.get("trigger_type", "") or "").strip().upper()
+    if not trigger_type:
+        raise DataDecodeError("Driver trigger configuration did not include a type.")
+    raw_level = _optional_text(data.get("level"))
+    return TriggerConfiguration(
+        trigger_type=trigger_type,
+        mode=_optional_text(data.get("mode")),
+        source=_optional_text(data.get("source")),
+        slope=_optional_text(data.get("slope")),
+        coupling=_optional_text(data.get("coupling")),
+        level=_optional_float(raw_level),
+        raw_level=raw_level,
     )
 
 

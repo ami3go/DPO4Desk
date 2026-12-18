@@ -55,7 +55,7 @@ the driver package.
 - [x] Channel configuration and labels.
 - [x] MATH channel configuration.
 - [x] Measurement configuration and value readback.
-- [ ] Trigger configuration.
+- [x] Trigger state/edge-configuration and horizontal-position controls.
 - [x] Acquisition run/stop/single/continuous/force and waveform display.
 - [ ] Acquisition mode/record-length setup controls.
 - Automation and recipe workflows.
@@ -113,6 +113,8 @@ the driver package.
   MATH configuration.
 - [x] The Measurement page supports MEAS1..MEAS8 read/apply/value/disable
   operations.
+- [x] The Trigger page supports trigger-state readback, edge-trigger
+  configuration and horizontal-position controls.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

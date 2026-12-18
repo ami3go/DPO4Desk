@@ -18,6 +18,7 @@ from dpo4desk.backend import (
     MeasurementSetup,
     NotConnectedError,
     ScopeBackend,
+    TriggerConfiguration,
     WaveformTrace,
 )
 
@@ -69,6 +70,8 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.supports_channel_configuration
     assert capabilities.supports_math_configuration
     assert capabilities.supports_measurements
+    assert capabilities.supports_trigger
+    assert capabilities.supports_horizontal_position
 
     assert backend.acquisition_running() is False
     backend.run_acquisition()
@@ -147,6 +150,34 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert all(not setup.enabled for setup in backend.get_all_measurement_setups())
     with pytest.raises(InvalidConfigurationError):
         backend.get_measurement_setup(9)
+
+    trigger_state = backend.get_trigger_state()
+    assert isinstance(trigger_state, str)
+    assert trigger_state
+    trigger = backend.get_trigger_configuration()
+    assert isinstance(trigger, TriggerConfiguration)
+    assert trigger.trigger_type == "EDGE"
+    assert trigger.mode
+    assert trigger.source
+    assert trigger.slope
+    assert trigger.coupling
+    assert trigger.level is not None
+    backend.configure_edge_trigger(
+        source="CH2",
+        slope="FALL",
+        coupling="AC",
+        mode="NORMAL",
+        level=0.5,
+    )
+    updated_trigger = backend.get_trigger_configuration()
+    assert updated_trigger.source == "CH2"
+    assert updated_trigger.slope == "FALL"
+    assert updated_trigger.coupling == "AC"
+    assert updated_trigger.mode == "NORMAL"
+    assert updated_trigger.level == pytest.approx(0.5)
+    backend.set_horizontal_position(1.25)
+    assert backend.get_horizontal_position() == pytest.approx(1.25)
+    assert backend.nudge_horizontal_position(0.5) == pytest.approx(1.75)
 
     png = backend.capture_screen_png()
     assert png.startswith(PNG_SIGNATURE)

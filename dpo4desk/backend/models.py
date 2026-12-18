@@ -45,6 +45,8 @@ class BackendCapabilities:
     supports_channel_configuration: bool
     supports_math_configuration: bool
     supports_measurements: bool
+    supports_trigger: bool
+    supports_horizontal_position: bool
     supports_decoded_bus_events: bool
 
 
@@ -115,6 +117,24 @@ class MeasurementReading:
     value: float | None
     unit: str | None = None
     acquired_at: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TriggerConfiguration:
+    """Readback of the A-trigger configuration.
+
+    Only the edge-trigger fields are elevated to typed attributes today. Other
+    trigger types may return only ``trigger_type`` with the remaining fields
+    unset.
+    """
+
+    trigger_type: str
+    mode: str | None = None
+    source: str | None = None
+    slope: str | None = None
+    coupling: str | None = None
+    level: float | None = None
+    raw_level: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

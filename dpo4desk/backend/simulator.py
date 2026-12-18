@@ -32,6 +32,7 @@ from .models import (
     MeasurementConfiguration,
     MeasurementReading,
     MeasurementSetup,
+    TriggerConfiguration,
     WaveformPreamble,
     WaveformTrace,
 )
@@ -131,6 +132,7 @@ class SimulatorFaults:
     fail_channel_configuration: bool = False
     fail_math_configuration: bool = False
     fail_measurements: bool = False
+    fail_trigger: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -154,6 +156,13 @@ class SimulatorBackend:
         self._channel_labels = {channel: "" for channel in range(1, 5)}
         self._math_config = _default_math_configuration()
         self._measurement_setups = _default_measurement_setups()
+        self._trigger_state = "AUTO"
+        self._trigger_mode = "AUTO"
+        self._trigger_source = "CH1"
+        self._trigger_slope = "RISE"
+        self._trigger_coupling = "DC"
+        self._trigger_level = 1.0
+        self._horizontal_position = 0.0
 
     @property
     def connected(self) -> bool:
@@ -216,6 +225,13 @@ class SimulatorBackend:
         self._channel_labels = {channel: "" for channel in range(1, 5)}
         self._math_config = _default_math_configuration()
         self._measurement_setups = _default_measurement_setups()
+        self._trigger_state = "AUTO"
+        self._trigger_mode = "AUTO"
+        self._trigger_source = "CH1"
+        self._trigger_slope = "RISE"
+        self._trigger_coupling = "DC"
+        self._trigger_level = 1.0
+        self._horizontal_position = 0.0
         return SIMULATED_IDENTITY
 
     def disconnect(self) -> None:
@@ -243,6 +259,8 @@ class SimulatorBackend:
             supports_channel_configuration=True,
             supports_math_configuration=True,
             supports_measurements=True,
+            supports_trigger=True,
+            supports_horizontal_position=True,
             supports_decoded_bus_events=False,
         )
 
@@ -260,25 +278,30 @@ class SimulatorBackend:
         self._require_connected()
         self._require_acquisition_control()
         self._acquiring = True
+        self._trigger_state = "ARMED"
 
     def stop_acquisition(self) -> None:
         self._require_connected()
         self._require_acquisition_control()
         self._acquiring = False
+        self._trigger_state = "READY"
 
     def single_acquisition(self) -> None:
         self._require_connected()
         self._require_acquisition_control()
         self._acquiring = True
+        self._trigger_state = "ARMED"
 
     def continuous_acquisition(self) -> None:
         self._require_connected()
         self._require_acquisition_control()
         self._acquiring = True
+        self._trigger_state = "ARMED"
 
     def force_trigger(self) -> None:
         self._require_connected()
         self._require_acquisition_control()
+        self._trigger_state = "TRIGGER"
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         self._require_connected()
@@ -400,6 +423,88 @@ class SimulatorBackend:
             acquired_at=_SIMULATED_ACQUIRED_AT,
         )
 
+    def get_trigger_state(self) -> str:
+        self._require_connected()
+        self._require_trigger()
+        return self._trigger_state
+
+    def get_trigger_configuration(self) -> TriggerConfiguration:
+        self._require_connected()
+        self._require_trigger()
+        return TriggerConfiguration(
+            trigger_type="EDGE",
+            mode=self._trigger_mode,
+            source=self._trigger_source,
+            slope=self._trigger_slope,
+            coupling=self._trigger_coupling,
+            level=self._trigger_level,
+            raw_level=f"{self._trigger_level:g}",
+        )
+
+    def configure_edge_trigger(
+        self,
+        *,
+        source: str,
+        slope: str,
+        coupling: str,
+        mode: str,
+        level: float,
+    ) -> None:
+        self._require_connected()
+        self._require_trigger()
+        source_text = str(source).strip().upper()
+        slope_text = str(slope).strip().upper()
+        coupling_text = str(coupling).strip().upper()
+        mode_text = str(mode).strip().upper()
+        if source_text not in {"CH1", "CH2", "CH3", "CH4", "AUX", "LINE"}:
+            raise InvalidConfigurationError(f"Unsupported trigger source: {source!r}.")
+        if slope_text not in {"RISE", "FALL", "EITHER"}:
+            raise InvalidConfigurationError(f"Unsupported trigger slope: {slope!r}.")
+        if coupling_text not in {"DC", "AC", "HFREJ", "LFREJ", "NOISEREJ"}:
+            raise InvalidConfigurationError(f"Unsupported trigger coupling: {coupling!r}.")
+        if mode_text not in {"AUTO", "NORMAL"}:
+            raise InvalidConfigurationError(f"Unsupported trigger mode: {mode!r}.")
+        try:
+            level_value = float(level)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Trigger level must be numeric.") from exc
+        if not math.isfinite(level_value):
+            raise InvalidConfigurationError("Trigger level must be finite.")
+        self._trigger_source = source_text
+        self._trigger_slope = slope_text
+        self._trigger_coupling = coupling_text
+        self._trigger_mode = mode_text
+        self._trigger_level = level_value
+        self._trigger_state = "AUTO"
+
+    def get_horizontal_position(self) -> float:
+        self._require_connected()
+        self._require_trigger()
+        return self._horizontal_position
+
+    def set_horizontal_position(self, position: float) -> None:
+        self._require_connected()
+        self._require_trigger()
+        try:
+            value = float(position)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Horizontal position must be numeric.") from exc
+        if not math.isfinite(value):
+            raise InvalidConfigurationError("Horizontal position must be finite.")
+        self._horizontal_position = value
+
+    def nudge_horizontal_position(self, delta: float) -> float:
+        self._require_connected()
+        self._require_trigger()
+        try:
+            change = float(delta)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Horizontal nudge must be numeric.") from exc
+        if not math.isfinite(change):
+            raise InvalidConfigurationError("Horizontal nudge must be finite.")
+        self._horizontal_position += change
+        return self._horizontal_position
+
     def read_waveform(
         self,
         channel: int | str,
@@ -472,6 +577,10 @@ class SimulatorBackend:
     def _require_measurements(self) -> None:
         if self._faults.fail_measurements:
             raise BackendError("Simulated measurement failure.")
+
+    def _require_trigger(self) -> None:
+        if self._faults.fail_trigger:
+            raise BackendError("Simulated trigger failure.")
 
     @property
     def timeout_ms(self) -> int:

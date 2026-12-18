@@ -17,6 +17,7 @@ from .models import (
     MeasurementConfiguration,
     MeasurementReading,
     MeasurementSetup,
+    TriggerConfiguration,
     WaveformTrace,
 )
 
@@ -94,6 +95,26 @@ class ScopeBackend(Protocol):
     def disable_all_measurements(self) -> None: ...
 
     def read_measurement(self, slot: int | str) -> MeasurementReading: ...
+
+    def get_trigger_state(self) -> str: ...
+
+    def get_trigger_configuration(self) -> TriggerConfiguration: ...
+
+    def configure_edge_trigger(
+        self,
+        *,
+        source: str,
+        slope: str,
+        coupling: str,
+        mode: str,
+        level: float,
+    ) -> None: ...
+
+    def get_horizontal_position(self) -> float: ...
+
+    def set_horizontal_position(self, position: float) -> None: ...
+
+    def nudge_horizontal_position(self, delta: float) -> float: ...
 
     def read_waveform(
         self,

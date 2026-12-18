@@ -158,6 +158,13 @@ class FakeScope:
         self.measurement_setups = {
             slot: FakeMeasurementSetup(slot, "OFF", "", "", "", "") for slot in range(1, 9)
         }
+        self.trigger_state = "AUTO"
+        self.trigger_mode = "AUTO"
+        self.trigger_source = "CH1"
+        self.trigger_slope = "RISE"
+        self.trigger_coupling = "DC"
+        self.trigger_level = 1.0
+        self.horizontal_position = 0.0
         FakeScope.instances.append(self)
 
     def connect(self) -> None:
@@ -187,6 +194,13 @@ class FakeScope:
         self.measurement_setups = {
             slot: FakeMeasurementSetup(slot, "OFF", "", "", "", "") for slot in range(1, 9)
         }
+        self.trigger_state = "AUTO"
+        self.trigger_mode = "AUTO"
+        self.trigger_source = "CH1"
+        self.trigger_slope = "RISE"
+        self.trigger_coupling = "DC"
+        self.trigger_level = 1.0
+        self.horizontal_position = 0.0
 
     def disconnect(self) -> None:
         self.disconnect_calls += 1
@@ -219,7 +233,45 @@ class FakeScope:
         self.acquiring = True
 
     def force_trigger_event(self) -> None:
-        return None
+        self.trigger_state = "TRIGGER"
+
+    def get_trigger_state(self) -> str:
+        return self.trigger_state
+
+    def get_trigger_configuration(self) -> dict[str, Any]:
+        return {
+            "trigger_type": "EDGE",
+            "mode": self.trigger_mode,
+            "source": self.trigger_source,
+            "slope": self.trigger_slope,
+            "coupling": self.trigger_coupling,
+            "level": f"{self.trigger_level:g}",
+        }
+
+    def configure_edge_trigger(
+        self,
+        *,
+        source: str,
+        slope: str,
+        coupling: str,
+        mode: str,
+        level: str | float,
+    ) -> None:
+        self.trigger_source = str(source).upper()
+        self.trigger_slope = str(slope).upper()
+        self.trigger_coupling = str(coupling).upper()
+        self.trigger_mode = str(mode).upper()
+        self.trigger_level = float(level)
+
+    def get_horizontal_position(self) -> float:
+        return self.horizontal_position
+
+    def set_horizontal_position(self, position: str | float) -> None:
+        self.horizontal_position = float(position)
+
+    def nudge_horizontal_position(self, delta: str | float) -> float:
+        self.horizontal_position += float(delta)
+        return self.horizontal_position
 
     def get_channel_configuration(self, channel: int | str) -> dict[str, str]:
         return dict(self.channel_configs[int(channel)])

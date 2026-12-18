@@ -46,12 +46,14 @@ Implemented in the current scaffold:
   offset/coupling/bandwidth/invert/probe-gain configuration, and MATH
   display/expression/scale/position configuration;
 - Measurement page with a MEAS1..MEAS8 slot table, configure/readback/value
-  read/disable-slot/disable-all actions.
+  read/disable-slot/disable-all actions;
+- Trigger page with trigger-state readback, edge-trigger configuration and
+  horizontal-position read/set/nudge/center actions.
 
 Not yet migrated:
 
-- trigger, automation, logger, recipe, evidence, trend, export, live-view,
-  display and log pages;
+- automation, logger, recipe, evidence, trend, export, live-view, display and
+  log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

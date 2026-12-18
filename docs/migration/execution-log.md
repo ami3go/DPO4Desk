@@ -371,3 +371,52 @@
   readback as not yet HIL-qualified.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — trigger and horizontal position slice
+
+- **Run ID:** 2026-12-18-trigger-slice-07
+- **Date/time UTC:** 2026-12-18T04:36:14Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 trigger slice
+- **Status:** PARTIAL — edge trigger/state and horizontal position pass locally;
+  advanced trigger types, acquisition setup and the remaining workflows remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — added `TriggerConfiguration`, `supports_trigger`
+  and `supports_horizontal_position`.
+- `dpo4desk/backend/protocol.py` — added trigger-state, trigger-configuration,
+  edge-trigger, horizontal-position and horizontal-nudge methods.
+- `dpo4desk/backend/simulator.py` — deterministic edge trigger and horizontal
+  state, trigger-state changes across acquisition actions and fault injection.
+- `dpo4desk/backend/driver.py` — maps public driver trigger/horizontal APIs,
+  converts trigger readback and advertises capabilities.
+- `dpo4desk/ui/pages/trigger.py` — trigger-state readback, edge-trigger
+  read/apply and horizontal-position read/set/nudge/center actions.
+- `dpo4desk/ui/shell.py` — adds the Trigger page to navigation/lifecycle.
+- `tests/test_ui_trigger.py`, contract/adapter/simulator tests — state,
+  edge-trigger, horizontal-position and fault coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `36 files already formatted`
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `43 passed in 1.44s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Only the EDGE trigger subset is editable; advanced pulse/logic/video trigger
+  configuration and sequence/trigger-holdoff controls remain unmigrated.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
