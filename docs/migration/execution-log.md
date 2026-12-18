@@ -516,3 +516,58 @@
   values; the GUI passes strings through to the adapter validation.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — file export and scope-settings slice
+
+- **Run ID:** 2026-12-18-file-slice-10
+- **Date/time UTC:** 2026-12-18T04:47:17Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 file/export and settings slice
+- **Status:** PARTIAL — PNG, waveform CSV, settings save and validated settings
+  restore pass locally; factory-default restore is deliberately deferred.
+
+### Changes
+
+- `dpo4desk/backend/errors.py` — added `FileOperationError` and
+  `SettingsFileError`.
+- `dpo4desk/backend/models.py` — added `SettingsRestoreResult` and
+  file-export/settings-file capability flags.
+- `dpo4desk/backend/protocol.py` — added screenshot save, waveform CSV save,
+  settings save and settings apply methods.
+- `dpo4desk/backend/simulator.py` — deterministic file writes/settings JSON
+  load, overwrite refusal, validation and fault injection.
+- `dpo4desk/backend/driver.py` — maps public driver hardcopy, waveform-CSV and
+  settings APIs, including the driver's inverse overwrite-confirmation flag.
+- `dpo4desk/ui/pages/file.py` — generated output paths, PNG/CSV/settings save,
+  overwrite confirmation, confirmed validated settings restore and output-folder
+  preference collection.
+- `dpo4desk/ui/shell.py` — adds the File page and wires connection/lifecycle.
+- `tests/test_ui_file.py`, contract/adapter/simulator tests — write, overwrite,
+  invalid-file and restore coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `40 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `50 passed in 1.62s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- The adapter passes `ask_before_overwrite=not overwrite` to the driver because
+  the driver's legacy keyword has the inverse meaning of the target API.
+- Restoring a settings file requires an explicit confirmation checkbox in the
+  UI. Factory-default setup restore remains deferred for separate safety review;
+  it is not exposed in the migrated File page.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

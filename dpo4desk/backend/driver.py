@@ -8,6 +8,7 @@ never returns the underlying PyVISA resource or concrete driver instance.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from .errors import (
@@ -18,9 +19,11 @@ from .errors import (
     BackendUnavailableError,
     ConnectionFailedError,
     DataDecodeError,
+    FileOperationError,
     InvalidConfigurationError,
     NotConnectedError,
     ScreenshotError,
+    SettingsFileError,
     UnsupportedCapabilityError,
 )
 from .models import (
@@ -34,6 +37,7 @@ from .models import (
     MeasurementConfiguration,
     MeasurementReading,
     MeasurementSetup,
+    SettingsRestoreResult,
     TriggerConfiguration,
     WaveformPreamble,
     WaveformTrace,
@@ -205,6 +209,14 @@ class TektronixDriverBackend:
                     "apply_display_settings",
                     "clear_display_message",
                 )
+            ),
+            supports_file_export=all(
+                callable(getattr(scope, name, None))
+                for name in ("save_image_path", "save_all_channels_to_single_csv")
+            ),
+            supports_settings_files=all(
+                callable(getattr(scope, name, None))
+                for name in ("save_scope_settings", "apply_scope_settings")
             ),
             supports_channel_configuration=all(
                 callable(getattr(scope, name, None))
@@ -390,6 +402,83 @@ class TektronixDriverBackend:
             action()
         except Exception as exc:
             raise self._translate(exc, default=BackendError) from exc
+
+    def save_screen_png(self, path: str | Path) -> Path:
+        scope = self._require_scope()
+        target = _path_argument(path, "Screenshot path")
+        writer = getattr(scope, "save_image_path", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose save_image_path()."
+            )
+        try:
+            saved = writer(str(target))
+        except Exception as exc:
+            raise self._translate(exc, default=FileOperationError) from exc
+        return Path(saved)
+
+    def save_waveforms_csv(self, path: str | Path) -> Path:
+        scope = self._require_scope()
+        target = _path_argument(path, "Waveform CSV path")
+        writer = getattr(scope, "save_all_channels_to_single_csv", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose save_all_channels_to_single_csv()."
+            )
+        try:
+            saved = writer(target)
+        except Exception as exc:
+            raise self._translate(exc, default=FileOperationError) from exc
+        return Path(saved)
+
+    def save_scope_settings(
+        self,
+        path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -> Path:
+        scope = self._require_scope()
+        target = _path_argument(path, "Scope settings path")
+        writer = getattr(scope, "save_scope_settings", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose save_scope_settings()."
+            )
+        try:
+            saved = writer(str(target), ask_before_overwrite=not bool(overwrite))
+        except Exception as exc:
+            raise self._translate(exc, default=SettingsFileError) from exc
+        return Path(saved)
+
+    def apply_scope_settings(
+        self,
+        path: str | Path,
+        *,
+        wait_complete: bool = False,
+    ) -> SettingsRestoreResult:
+        scope = self._require_scope()
+        target = _path_argument(path, "Scope settings path")
+        reader = getattr(scope, "apply_scope_settings", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose apply_scope_settings()."
+            )
+        try:
+            data = reader(
+                str(target),
+                wait_complete=bool(wait_complete),
+                check_error=True,
+            )
+        except Exception as exc:
+            raise self._translate(exc, default=SettingsFileError) from exc
+        if not isinstance(data, dict):
+            raise SettingsFileError("Driver settings restore did not return metadata.")
+        schema_value = data.get("schema_version")
+        return SettingsRestoreResult(
+            instrument=str(data.get("instrument", "") or "") or None,
+            schema_version=int(schema_value) if isinstance(schema_value, int) else None,
+            source_path=target,
+        )
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         scope = self._require_scope()
@@ -772,7 +861,7 @@ class TektronixDriverBackend:
             (DPOWaveformError, AcquisitionFailedError),
             (DPOImageCaptureError, ScreenshotError),
             (DPOProtocolError, DataDecodeError),
-            (DPOSettingsError, BackendError),
+            (DPOSettingsError, SettingsFileError),
             (DPOCleanupError, BackendError),
         )
         for source_type, target_type in mappings:
@@ -834,6 +923,13 @@ def _channel_configuration_from_driver(
         invert=_optional_bool(data.get("invert")),
         probe_gain=_optional_float(data.get("probe_gain")),
     )
+
+
+def _path_argument(value: str | Path, label: str) -> Path:
+    text = str(value).strip()
+    if not text:
+        raise InvalidConfigurationError(f"{label} must not be empty.")
+    return Path(text).expanduser()
 
 
 def _display_configuration_from_driver(data: Any) -> DisplayConfiguration:

@@ -6,6 +6,7 @@ not expose VISA sessions, arbitrary SCPI, or the concrete driver object.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from .models import (
@@ -19,6 +20,7 @@ from .models import (
     MeasurementConfiguration,
     MeasurementReading,
     MeasurementSetup,
+    SettingsRestoreResult,
     TriggerConfiguration,
     WaveformTrace,
 )
@@ -83,6 +85,24 @@ class ScopeBackend(Protocol):
     def apply_display_settings(self, configuration: DisplayConfiguration) -> None: ...
 
     def clear_display_message(self) -> None: ...
+
+    def save_screen_png(self, path: str | Path) -> Path: ...
+
+    def save_waveforms_csv(self, path: str | Path) -> Path: ...
+
+    def save_scope_settings(
+        self,
+        path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -> Path: ...
+
+    def apply_scope_settings(
+        self,
+        path: str | Path,
+        *,
+        wait_complete: bool = False,
+    ) -> SettingsRestoreResult: ...
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration: ...
 

@@ -112,18 +112,18 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/logger_retention_window.py` | 213 | 2 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_retention` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_rotation_window.py` | 135 | 3 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_rotation` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_window.py` | 321 | 4 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger` behavior; preserve in the logger page/panels. |
-| `dpo4000_utils/gui_qt/main_window.py` | 942 | 7 | `dpo4desk/ui/shell.py` | REBUILD | in progress — composition shell, backend worker, trigger card and horizontal-position controls migrated; feature parity pending | Behavior reference for shell and widgets; do not retain the inheritance chain. |
+| `dpo4000_utils/gui_qt/main_window.py` | 942 | 7 | `dpo4desk/ui/shell.py` | REBUILD | in progress — composition shell, backend worker, trigger/horizontal, file and settings-save/restore actions migrated; feature parity pending | Behavior reference for shell and widgets; do not retain the inheritance chain. |
 | `dpo4000_utils/gui_qt/measurement_window.py` | 273 | 1 | `dpo4desk/ui/pages/measurement.py` | REBUILD | in progress — MEAS1..MEAS8 table, apply, value read and disable migrated | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/milestone_a_window.py` | 263 | 2 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy A-feature composition; use as feature reference. |
-| `dpo4000_utils/gui_qt/preview_actions_window.py` | 493 | 1 | `dpo4desk/ui/pages/file.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
-| `dpo4000_utils/gui_qt/preview_window.py` | 45 | 0 | `dpo4desk/ui/pages/file.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
+| `dpo4000_utils/gui_qt/preview_actions_window.py` | 493 | 1 | `dpo4desk/ui/pages/file.py` | REBUILD | in progress — PNG/CSV/settings save and confirmed settings restore migrated | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
+| `dpo4000_utils/gui_qt/preview_window.py` | 45 | 0 | `dpo4desk/ui/pages/file.py` | REBUILD | in progress — file output paths and preview-adjacent file actions migrated | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/production_hardening_window.py` | 776 | 5 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy release-hardening features; use as feature reference. |
 | `dpo4000_utils/gui_qt/runner.py` | 55 | 0 | `dpo4desk/app.py` | PORT | in progress — new app entry point exists | Keep CLI/startup flags, but construct the backend and new shell. |
 | `dpo4000_utils/gui_qt/scope_worker.py` | 341 | 2 | `dpo4desk/ui/workers/scope_worker.py` | ADAPT | in progress — new backend task runner exists; persistent-session parity remains | Remove `DPO4054` and raw callback; execute backend operations on the worker thread. |
 | `dpo4000_utils/gui_qt/stable_window.py` | 149 | 2 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/startup_debug.py` | 169 | 0 | `dpo4desk/ui/startup_debug.py` | PORT | not started | Diagnostics are GUI-owned; preserve the startup-check flag. |
 | `dpo4000_utils/gui_qt/titlebar_tabs_window.py` | 311 | 0 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
-| `dpo4000_utils/gui_qt/ui_polish_window.py` | 278 | 1 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy UI polish; use as feature reference. |
+| `dpo4000_utils/gui_qt/ui_polish_window.py` | 278 | 1 | `dpo4desk/ui/pages/file.py` | REBUILD | in progress — settings save/restore migrated; factory-default restore deferred pending safety review | Legacy UI polish; use as feature reference. |
 | `dpo4000_utils/gui_qt/ui_practice_window.py` | 517 | 0 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 
 ## Driver module disposition

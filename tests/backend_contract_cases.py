@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 
 import pytest
 
@@ -20,6 +22,8 @@ from dpo4desk.backend import (
     MeasurementSetup,
     NotConnectedError,
     ScopeBackend,
+    SettingsFileError,
+    SettingsRestoreResult,
     TriggerConfiguration,
     WaveformTrace,
 )
@@ -71,6 +75,8 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.supports_acquisition_control
     assert capabilities.supports_acquisition_setup
     assert capabilities.supports_display_settings
+    assert capabilities.supports_file_export
+    assert capabilities.supports_settings_files
     assert capabilities.supports_channel_configuration
     assert capabilities.supports_math_configuration
     assert capabilities.supports_measurements
@@ -246,3 +252,39 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     backend.disconnect()  # Idempotent.
     with pytest.raises(NotConnectedError):
         backend.capture_screen_png()
+
+
+def assert_file_operations_contract(backend: ScopeBackend, tmp_path: Path) -> None:
+    resources = backend.list_resources()
+    resource = resources[0] if resources else "TEST::DPO4DESK::INSTR"
+    if not backend.connected:
+        backend.connect(resource)
+
+    png_path = tmp_path / "capture.png"
+    saved = backend.save_screen_png(png_path)
+    assert Path(saved) == png_path
+    assert png_path.read_bytes().startswith(PNG_SIGNATURE)
+
+    csv_path = tmp_path / "waveforms.csv"
+    saved = backend.save_waveforms_csv(csv_path)
+    assert Path(saved) == csv_path
+    assert csv_path.read_text(encoding="utf-8").strip()
+
+    settings_path = tmp_path / "setup.json"
+    saved = backend.save_scope_settings(settings_path)
+    assert Path(saved) == settings_path
+    payload = json.loads(settings_path.read_text(encoding="utf-8"))
+    assert payload["schema_version"] == 1
+    assert payload.get("setup")
+
+    with pytest.raises(SettingsFileError):
+        backend.save_scope_settings(settings_path)
+    assert backend.save_scope_settings(settings_path, overwrite=True) == settings_path
+    with pytest.raises(SettingsFileError):
+        backend.apply_scope_settings(tmp_path / "missing.json")
+
+    result = backend.apply_scope_settings(settings_path, wait_complete=False)
+    assert isinstance(result, SettingsRestoreResult)
+    assert result.instrument
+    assert result.schema_version == 1
+    backend.disconnect()

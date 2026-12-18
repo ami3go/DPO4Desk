@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import types
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, ClassVar
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -305,6 +307,54 @@ class FakeScope:
     def clear_display_message(self) -> None:
         self.display_settings["message_text"] = ""
         self.display_settings["message_state"] = "0"
+
+    def save_image_path(self, path: str | Path = "") -> Path:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(PNG_SIGNATURE + b"fake-image")
+        return target
+
+    def save_all_channels_to_single_csv(self, filename: str | Path) -> Path:
+        target = Path(filename)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("time_s,CH1_V\n0.0,0.0\n", encoding="utf-8")
+        return target
+
+    def save_scope_settings(
+        self,
+        file_name: str | Path | None = None,
+        ask_before_overwrite: bool = True,
+    ) -> Path:
+        if file_name is None:
+            raise ValueError("file_name is required in the fake driver")
+        target = Path(file_name)
+        if target.exists() and ask_before_overwrite:
+            raise FileExistsError(f"Scope setup file already exists: {target}")
+        payload = {
+            "schema_version": 1,
+            "instrument": "TEKTRONIX,DPO4054,FAKE0001,1.0",
+            "saved_at": "2026-01-01T00:00:00",
+            "setup_format": "tektronix_scpi_lrn",
+            "setup": "FAKE SETUP",
+        }
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(payload, indent=4), encoding="utf-8")
+        return target
+
+    def apply_scope_settings(
+        self,
+        file_name: str | Path,
+        wait_complete: bool = False,
+        check_error: bool = True,
+        restore_delay_s: float = 2.0,
+        opc_timeout_ms: int = 30000,
+        *,
+        allow_legacy: bool = True,
+        allow_incompatible: bool = False,
+    ) -> dict[str, Any]:
+        del wait_complete, check_error, restore_delay_s, opc_timeout_ms
+        del allow_legacy, allow_incompatible
+        return json.loads(Path(file_name).read_text(encoding="utf-8"))
 
     def get_trigger_state(self) -> str:
         return self.trigger_state

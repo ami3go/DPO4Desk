@@ -11,6 +11,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +45,8 @@ class BackendCapabilities:
     supports_acquisition_control: bool
     supports_acquisition_setup: bool
     supports_display_settings: bool
+    supports_file_export: bool
+    supports_settings_files: bool
     supports_channel_configuration: bool
     supports_math_configuration: bool
     supports_measurements: bool
@@ -158,6 +161,15 @@ class DisplayConfiguration:
     persistence: str | None = None
     message_text: str | None = None
     message_state: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SettingsRestoreResult:
+    """Metadata from a successfully applied scope setup file."""
+
+    instrument: str | None = None
+    schema_version: int | None = None
+    source_path: Path | None = None
 
 
 @dataclass(frozen=True, slots=True)

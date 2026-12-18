@@ -59,6 +59,8 @@ the driver package.
 - [x] Acquisition run/stop/single/continuous/force and waveform display.
 - [x] Acquisition mode/average-count/record-length setup controls.
 - [x] Display intensity, persistence and screen-message settings.
+- [x] Screenshot/CSV output and scope-settings save/validated restore.
+- [ ] Factory-default setup restore (deferred pending safety review).
 - Automation and recipe workflows.
 - Logger, retention, recovery and report review.
 - Scientific export, trend and evidence pages.
@@ -119,6 +121,10 @@ the driver package.
   configuration and horizontal-position controls.
 - [x] The Display page supports intensity, persistence and screen-message
   settings.
+- [x] The File page supports PNG, waveform CSV, settings save and confirmed
+  validated settings restore.
+- [x] The backend wraps the driver's public file/settings APIs and the AST
+  boundary guard still confines driver imports to the adapter.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

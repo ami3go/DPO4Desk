@@ -21,8 +21,8 @@ def test_display_page_reads_applies_and_clears_message(tmp_path, qtbot) -> None:
 
     qtbot.waitUntil(lambda: connection.resource.count() > 0, timeout=3000)
     qtbot.waitUntil(lambda: not connection._busy, timeout=3000)
-    assert window.navigation.item(5).text() == "Display"
-    window.navigation.setCurrentRow(5)
+    assert window.navigation.item(6).text() == "Display"
+    window.navigation.setCurrentRow(6)
 
     qtbot.mouseClick(connection.connect_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: backend.connected, timeout=3000)

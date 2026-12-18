@@ -7,11 +7,13 @@ is used by GUI development, Qt smoke tests and contract tests.
 
 from __future__ import annotations
 
+import json
 import math
 import struct
 import zlib
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from pathlib import Path
 
 from .errors import (
     AcquisitionFailedError,
@@ -19,9 +21,11 @@ from .errors import (
     BackendStateError,
     ConnectionFailedError,
     DataDecodeError,
+    FileOperationError,
     InvalidConfigurationError,
     NotConnectedError,
     ScreenshotError,
+    SettingsFileError,
 )
 from .models import (
     AcquisitionConfiguration,
@@ -34,6 +38,7 @@ from .models import (
     MeasurementConfiguration,
     MeasurementReading,
     MeasurementSetup,
+    SettingsRestoreResult,
     TriggerConfiguration,
     WaveformPreamble,
     WaveformTrace,
@@ -108,6 +113,20 @@ def _default_measurement_setups() -> dict[int, MeasurementSetup]:
     }
 
 
+def _output_path(value: str | Path) -> Path:
+    text = str(value).strip()
+    if not text:
+        raise InvalidConfigurationError("Output path must not be empty.")
+    return Path(text).expanduser()
+
+
+def _input_path(value: str | Path) -> Path:
+    text = str(value).strip()
+    if not text:
+        raise InvalidConfigurationError("Settings path must not be empty.")
+    return Path(text).expanduser()
+
+
 def _png_chunk(tag: bytes, payload: bytes) -> bytes:
     checksum = zlib.crc32(tag + payload) & 0xFFFFFFFF
     return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", checksum)
@@ -148,6 +167,8 @@ class SimulatorFaults:
     fail_trigger: bool = False
     fail_acquisition_setup: bool = False
     fail_display_settings: bool = False
+    fail_file_export: bool = False
+    fail_settings_files: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -285,6 +306,8 @@ class SimulatorBackend:
             supports_acquisition_control=True,
             supports_acquisition_setup=True,
             supports_display_settings=True,
+            supports_file_export=True,
+            supports_settings_files=True,
             supports_channel_configuration=True,
             supports_math_configuration=True,
             supports_measurements=True,
@@ -386,6 +409,82 @@ class SimulatorBackend:
             self._display_configuration,
             message_text="",
             message_state=False,
+        )
+
+    def save_screen_png(self, path: str | Path) -> Path:
+        self._require_connected()
+        self._require_file_export()
+        target = _output_path(path)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(_SIMULATED_PNG)
+        except OSError as exc:
+            raise FileOperationError(f"Could not write screenshot {target}: {exc}") from exc
+        return target
+
+    def save_waveforms_csv(self, path: str | Path) -> Path:
+        self._require_connected()
+        self._require_file_export()
+        target = _output_path(path)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "time_s,CH1_V\n0.0,0.0\n0.001,0.5\n0.002,1.0\n",
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            raise FileOperationError(f"Could not write waveform CSV {target}: {exc}") from exc
+        return target
+
+    def save_scope_settings(
+        self,
+        path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -> Path:
+        self._require_connected()
+        self._require_settings_files()
+        target = _output_path(path)
+        if target.exists() and not overwrite:
+            raise SettingsFileError(f"Scope setup file already exists: {target}")
+        payload = {
+            "schema_version": 1,
+            "instrument": SIMULATED_IDENTITY.raw,
+            "saved_at": "2026-01-01T00:00:00",
+            "setup_format": "tektronix_scpi_lrn",
+            "setup": "SIMULATED SETUP",
+        }
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(payload, indent=4), encoding="utf-8")
+        except OSError as exc:
+            raise SettingsFileError(f"Could not write scope setup file {target}: {exc}") from exc
+        return target
+
+    def apply_scope_settings(
+        self,
+        path: str | Path,
+        *,
+        wait_complete: bool = False,
+    ) -> SettingsRestoreResult:
+        del wait_complete
+        self._require_connected()
+        self._require_settings_files()
+        target = _input_path(path)
+        try:
+            payload = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise SettingsFileError(f"Could not load scope setup file {target}: {exc}") from exc
+        if not isinstance(payload, dict) or "setup" not in payload:
+            raise SettingsFileError(f"Scope setup file is not valid: {target}")
+        return SettingsRestoreResult(
+            instrument=str(payload.get("instrument", "") or "") or None,
+            schema_version=(
+                int(payload["schema_version"])
+                if isinstance(payload.get("schema_version"), int)
+                else None
+            ),
+            source_path=target,
         )
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
@@ -658,6 +757,14 @@ class SimulatorBackend:
     def _require_display_settings(self) -> None:
         if self._faults.fail_display_settings:
             raise BackendError("Simulated display settings failure.")
+
+    def _require_file_export(self) -> None:
+        if self._faults.fail_file_export:
+            raise FileOperationError("Simulated file export failure.")
+
+    def _require_settings_files(self) -> None:
+        if self._faults.fail_settings_files:
+            raise SettingsFileError("Simulated settings file failure.")
 
     def _require_channel_configuration(self) -> None:
         if self._faults.fail_channel_configuration:

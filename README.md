@@ -51,11 +51,14 @@ Implemented in the current scaffold:
 - Trigger page with trigger-state readback, edge-trigger configuration and
   horizontal-position read/set/nudge/center actions;
 - Display page with intensity, persistence and screen-message read/apply/clear
-  actions.
+  actions;
+- File page with PNG capture, waveform-CSV export, scope-settings save and
+  confirmed validated settings restore.
 
 Not yet migrated:
 
-- automation, logger, recipe, evidence, trend, export, live-view and log pages;
+- automation, logger, recipe, evidence, trend, scientific export, live-view and
+  log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

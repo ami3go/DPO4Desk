@@ -52,5 +52,13 @@ class ScreenshotError(BackendError):
     """Raised when a screen capture cannot be obtained."""
 
 
+class FileOperationError(BackendError):
+    """Raised when a screenshot or waveform export file cannot be written."""
+
+
+class SettingsFileError(BackendError):
+    """Raised when a scope setup file cannot be saved, loaded or applied."""
+
+
 # Retained for existing imports while the boundary migrates to the new names.
 DriverUnavailableError = BackendUnavailableError

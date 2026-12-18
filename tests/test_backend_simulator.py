@@ -7,16 +7,26 @@ from dpo4desk.backend import (
     BackendError,
     ConnectionFailedError,
     DataDecodeError,
+    FileOperationError,
     NotConnectedError,
     ScreenshotError,
+    SettingsFileError,
     SimulatorBackend,
     SimulatorFaults,
 )
-from tests.backend_contract_cases import PNG_SIGNATURE, assert_backend_contract
+from tests.backend_contract_cases import (
+    PNG_SIGNATURE,
+    assert_backend_contract,
+    assert_file_operations_contract,
+)
 
 
 def test_simulator_satisfies_backend_contract() -> None:
     assert_backend_contract(SimulatorBackend())
+
+
+def test_simulator_satisfies_file_operations_contract(tmp_path) -> None:
+    assert_file_operations_contract(SimulatorBackend(), tmp_path)
 
 
 def test_simulator_is_deterministic() -> None:
@@ -131,6 +141,21 @@ def test_simulator_fault_injection(fault: str, expected: type[Exception], call) 
     backend = SimulatorBackend(faults=SimulatorFaults(**{fault: True}))
     with pytest.raises(expected):
         call(backend)
+
+
+def test_simulator_file_export_and_settings_faults(tmp_path) -> None:
+    export_backend = SimulatorBackend(faults=SimulatorFaults(fail_file_export=True))
+    export_backend.connect("SIM::RESOURCE::INSTR")
+    with pytest.raises(FileOperationError):
+        export_backend.save_screen_png(tmp_path / "capture.png")
+
+    settings_backend = SimulatorBackend(faults=SimulatorFaults(fail_settings_files=True))
+    settings_backend.connect("SIM::RESOURCE::INSTR")
+    settings_path = tmp_path / "setup.json"
+    with pytest.raises(SettingsFileError):
+        settings_backend.save_scope_settings(settings_path)
+    with pytest.raises(SettingsFileError):
+        settings_backend.apply_scope_settings(settings_path)
 
 
 def test_simulator_failed_disconnect_clears_state_first() -> None:

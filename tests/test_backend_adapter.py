@@ -12,7 +12,10 @@ from dpo4desk.backend import (
     NotConnectedError,
     TektronixDriverBackend,
 )
-from tests.backend_contract_cases import assert_backend_contract
+from tests.backend_contract_cases import (
+    assert_backend_contract,
+    assert_file_operations_contract,
+)
 from tests.fake_driver import FakeScope, make_fake_driver_module
 
 
@@ -26,6 +29,10 @@ def fake_driver(monkeypatch):
 
 def test_adapter_satisfies_backend_contract_with_fake_driver(fake_driver) -> None:
     assert_backend_contract(TektronixDriverBackend())
+
+
+def test_adapter_satisfies_file_operations_contract(tmp_path, fake_driver) -> None:
+    assert_file_operations_contract(TektronixDriverBackend(), tmp_path)
 
 
 def test_adapter_returns_gui_identity_not_driver_object(fake_driver) -> None:
