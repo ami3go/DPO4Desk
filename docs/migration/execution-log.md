@@ -1342,3 +1342,41 @@
   condition rather than clicking through to a capture.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — finite burst automation mode
+
+- **Run ID:** 2026-12-18-automation-burst-27
+- **Date/time UTC:** 2026-12-18T05:43:43Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A7 burst-capture UI
+- **Status:** PARTIAL — finite burst capture and cancellation pass locally;
+  triggered-image and profile/retention/reporting UI remain.
+
+### Changes
+
+- `dpo4desk/ui/pages/automation.py` — added burst count, delay, action,
+  single-acquisition option, run/cancel controls and summary reporting.
+- `tests/test_ui_automation.py` — verifies a two-event image burst completes
+  and writes both artifacts.
+- Documentation and final report updated with burst-mode coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests` — `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests` — `168 files already formatted`.
+- Main environment: `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` —
+  `359 passed, 1 skipped`.
+- Driver-extra environment: full suite — `361 passed`.
+- Offscreen simulator smoke — exit 0.
+
+### Notes
+
+- Burst events use the ported `run_burst_event` workflow and backend facade.
+  The cancel event interrupts inter-event delays and in-flight Single waits.
+- The Single-acquisition wait path is available but its completion behavior
+  depends on the instrument; the simulator test uses artifact capture without a
+  Single wait.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

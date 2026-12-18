@@ -77,6 +77,21 @@ def test_automation_page_runs_once_and_controls_state(tmp_path, qtbot) -> None:
     assert conditional.artifacts.image_path is not None
     assert conditional.artifacts.image_path.exists()
 
+    automation.burst_count.setValue(2)
+    automation.burst_delay.setValue(0.0)
+    automation.burst_action.setCurrentIndex(0)
+    automation.burst_single.setChecked(False)
+    qtbot.mouseClick(automation.run_burst_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: automation.last_burst is not None, timeout=5000)
+    burst = automation.last_burst
+    assert burst is not None
+    assert len(burst) == 2
+    assert all(item.success for item in burst)
+    for item in burst:
+        assert item.artifacts is not None
+        assert item.artifacts.image_path is not None
+        assert item.artifacts.image_path.exists()
+
     qtbot.mouseClick(connection.disconnect_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: not backend.connected, timeout=3000)
     assert not automation.start_button.isEnabled()

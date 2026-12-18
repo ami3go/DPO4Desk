@@ -1,12 +1,14 @@
-"""Periodic-image, waveform-record and conditional-capture automation page."""
+"""Periodic-image, waveform-record, conditional and burst automation page."""
 
 from __future__ import annotations
 
+import threading
 import time
 from pathlib import Path
 
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
@@ -28,6 +30,7 @@ from ...workflows.automation import (
     CONDITION_OPERATORS,
     ArtifactAction,
     AutomationState,
+    BurstConfig,
     ConditionalCaptureConfig,
     ConditionalEvaluator,
     PeriodicImageConfig,
@@ -35,6 +38,7 @@ from ...workflows.automation import (
     RunLimits,
     RunLimitTracker,
     collision_safe_path,
+    run_burst_event,
     run_conditional_poll,
     save_full_record_csv,
 )
@@ -70,9 +74,12 @@ class AutomationPage(QWidget):
         self._waveform_busy = False
         self._conditional_busy = False
         self._conditional_evaluator: ConditionalEvaluator | None = None
+        self._burst_busy = False
+        self._burst_cancel_event: threading.Event | None = None
         self.last_path: Path | None = None
         self.last_csv: Path | None = None
         self.last_conditional: object | None = None
+        self.last_burst: list[object] | None = None
         self._build_ui()
         self._update_controls()
         self._refresh_status()
@@ -206,6 +213,38 @@ class AutomationPage(QWidget):
         conditional_form.addRow(self.conditional_label)
         layout.addWidget(conditional_group)
 
+        burst_group = QGroupBox("Burst capture")
+        burst_form = QFormLayout(burst_group)
+        self.burst_count = QSpinBox()
+        self.burst_count.setRange(1, 1_000_000)
+        self.burst_count.setValue(2)
+        burst_form.addRow("Event count", self.burst_count)
+        self.burst_delay = QDoubleSpinBox()
+        self.burst_delay.setRange(0.0, 604800.0)
+        self.burst_delay.setDecimals(1)
+        self.burst_delay.setSuffix(" s")
+        self.burst_delay.setValue(0.0)
+        burst_form.addRow("Delay between events", self.burst_delay)
+        self.burst_action = QComboBox()
+        self.burst_action.addItem("Image", ArtifactAction.IMAGE)
+        self.burst_action.addItem("CSV", ArtifactAction.CSV)
+        self.burst_action.addItem("Image + CSV", ArtifactAction.IMAGE_CSV)
+        burst_form.addRow("Capture action", self.burst_action)
+        self.burst_single = QCheckBox("Wait for a fresh Single acquisition")
+        burst_form.addRow(self.burst_single)
+        burst_buttons = QHBoxLayout()
+        self.run_burst_button = QPushButton("Run burst")
+        self.run_burst_button.clicked.connect(self.run_burst)
+        burst_buttons.addWidget(self.run_burst_button)
+        self.cancel_burst_button = QPushButton("Cancel burst")
+        self.cancel_burst_button.clicked.connect(self.cancel_burst)
+        burst_buttons.addWidget(self.cancel_burst_button)
+        burst_form.addRow(burst_buttons)
+        self.burst_label = QLabel("No burst yet")
+        self.burst_label.setWordWrap(True)
+        burst_form.addRow(self.burst_label)
+        layout.addWidget(burst_group)
+
         controls = QHBoxLayout()
         self.run_once_button = QPushButton("Run once")
         self.run_once_button.clicked.connect(self.run_once)
@@ -233,6 +272,7 @@ class AutomationPage(QWidget):
             or not self._connected
             or self._waveform_busy
             or self._conditional_busy
+            or self._burst_busy
             or self._controller.state is not AutomationState.IDLE
         ):
             return
@@ -285,12 +325,145 @@ class AutomationPage(QWidget):
             self._set_status(f"Waveform record failed: {exc}", error=True)
             self._update_controls()
 
+    def run_burst(self) -> None:
+        if (
+            self._closed
+            or not self._connected
+            or self._burst_busy
+            or self._waveform_busy
+            or self._conditional_busy
+            or self._controller.state is not AutomationState.IDLE
+        ):
+            return
+        action = self.burst_action.currentData()
+        if not isinstance(action, ArtifactAction):
+            action = ArtifactAction(str(action))
+        try:
+            config = BurstConfig(
+                count=int(self.burst_count.value()),
+                delay_s=float(self.burst_delay.value()),
+                action=action,
+                single_acquisition=self.burst_single.isChecked(),
+            )
+        except ValueError as exc:
+            self._set_status(f"Burst configuration is invalid: {exc}", error=True)
+            return
+        folder = resolve_output_folder(
+            self.output_folder.text().strip(), default_name="scope_gui_output"
+        )
+        prefix = self.prefix.text().strip()
+        cancel_event = threading.Event()
+        self._burst_cancel_event = cancel_event
+        self._burst_busy = True
+        self.last_burst = None
+        self._set_status(f"Running burst of {config.count} event(s)…")
+        self._update_controls()
+        target_scope = BackendRecipeTarget(self.backend)
+
+        def operation():
+            results: list[object] = []
+            for index in range(1, config.count + 1):
+                if index > 1 and config.delay_s > 0 and cancel_event.wait(config.delay_s):
+                    break
+                if cancel_event.is_set():
+                    break
+                image_path = collision_safe_path(
+                    build_output_path(
+                        folder,
+                        FileNaming(
+                            prefix=prefix,
+                            base=f"burst_{index:04d}",
+                            extension=".png",
+                            fallback="burst",
+                        ),
+                    )
+                )
+                csv_path = collision_safe_path(
+                    build_output_path(
+                        folder,
+                        FileNaming(
+                            prefix=prefix,
+                            base=f"burst_{index:04d}",
+                            extension=".csv",
+                            fallback="burst",
+                        ),
+                    )
+                )
+                image_target = (
+                    image_path
+                    if action in {ArtifactAction.IMAGE, ArtifactAction.IMAGE_CSV}
+                    else None
+                )
+                csv_target = (
+                    csv_path if action in {ArtifactAction.CSV, ArtifactAction.IMAGE_CSV} else None
+                )
+                result = run_burst_event(
+                    target_scope,
+                    cancel_event,
+                    config,
+                    image_path=image_target,
+                    csv_path=csv_target,
+                )
+                results.append(result)
+                if result.cancelled or result.timed_out or not result.success:
+                    break
+            return results
+
+        def success(result: object) -> None:
+            self._burst_busy = False
+            self._burst_cancel_event = None
+            if self._closed:
+                return
+            results = list(result) if isinstance(result, list) else []
+            self.last_burst = results
+            captured = sum(1 for item in results if item.success)
+            cancelled = any(item.cancelled for item in results)
+            timed_out = any(item.timed_out for item in results)
+            failed = sum(
+                1
+                for item in results
+                if not item.success and not item.cancelled and not item.timed_out
+            )
+            if cancelled:
+                message = f"Burst cancelled after {captured} captured event(s)"
+            elif timed_out:
+                message = f"Burst timed out after {captured} captured event(s)"
+            elif failed:
+                message = f"Burst finished with {captured} captured and {failed} failed event(s)"
+            else:
+                message = f"Burst completed: {captured} captured event(s)"
+            self.burst_label.setText(message)
+            self._set_status(message, error=bool(failed or timed_out))
+            self._update_controls()
+
+        def failure(error: BaseException) -> None:
+            self._burst_busy = False
+            self._burst_cancel_event = None
+            if not self._closed:
+                self._set_status(f"Burst failed: {error}", error=True)
+                self._update_controls()
+
+        try:
+            self.runner.submit(operation, on_success=success, on_error=failure)
+        except Exception as exc:  # noqa: BLE001 - runner may already be shut down.
+            self._burst_busy = False
+            self._burst_cancel_event = None
+            self._set_status(f"Burst failed: {exc}", error=True)
+            self._update_controls()
+
+    def cancel_burst(self) -> None:
+        if self._burst_cancel_event is not None:
+            self._burst_cancel_event.set()
+            self.cancel_burst_button.setEnabled(False)
+            self._set_status("Cancelling burst…")
+
     def poll_condition(self) -> None:
         if (
             self._closed
             or not self._connected
             or self._conditional_busy
             or self._waveform_busy
+            or self._burst_busy
             or self._controller.state is not AutomationState.IDLE
         ):
             return
@@ -415,20 +588,36 @@ class AutomationPage(QWidget):
         if not self._connected and self._controller.state is not AutomationState.IDLE:
             self.stop()
             self._set_status("Disconnected; automation stopped", error=True)
+        if not self._connected and self._burst_cancel_event is not None:
+            self._burst_cancel_event.set()
         self._update_controls()
 
     def shutdown(self) -> None:
         self._closed = True
         self._timer.stop()
         self._controller.stop()
+        if self._burst_cancel_event is not None:
+            self._burst_cancel_event.set()
 
     def run_once(self) -> None:
-        if self._closed or not self._connected or self._waveform_busy or self._conditional_busy:
+        if (
+            self._closed
+            or not self._connected
+            or self._waveform_busy
+            or self._conditional_busy
+            or self._burst_busy
+        ):
             return
         self._begin_event(force=True)
 
     def start(self) -> None:
-        if self._closed or not self._connected or self._waveform_busy or self._conditional_busy:
+        if (
+            self._closed
+            or not self._connected
+            or self._waveform_busy
+            or self._conditional_busy
+            or self._burst_busy
+        ):
             return
         if self._controller.state is not AutomationState.IDLE:
             return
@@ -576,6 +765,7 @@ class AutomationPage(QWidget):
             and not self._closed
             and not self._waveform_busy
             and not self._conditional_busy
+            and not self._burst_busy
             and self._controller.state is AutomationState.IDLE
         )
         for widget in (
@@ -593,6 +783,10 @@ class AutomationPage(QWidget):
             self.conditional_matches,
             self.conditional_cooldown,
             self.conditional_action,
+            self.burst_count,
+            self.burst_delay,
+            self.burst_action,
+            self.burst_single,
         ):
             widget.setEnabled(editable)
         self.start_button.setEnabled(editable)
@@ -604,11 +798,14 @@ class AutomationPage(QWidget):
             and not self._conditional_busy
             and self._conditional_evaluator is not None
         )
+        self.run_burst_button.setEnabled(editable)
+        self.cancel_burst_button.setEnabled(self._burst_busy)
         self.run_once_button.setEnabled(
             self._connected
             and not self._closed
             and not self._waveform_busy
             and not self._conditional_busy
+            and not self._burst_busy
         )
         self.pause_button.setEnabled(
             self._controller.state in {AutomationState.RUNNING, AutomationState.PAUSED}
