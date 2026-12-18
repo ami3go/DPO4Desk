@@ -41,6 +41,7 @@ class RecipePage(QWidget):
     """Load a JSON recipe, run it on the backend worker and show step progress."""
 
     status_message = Signal(str)
+    recipe_finished = Signal(object, object)
 
     def __init__(
         self,
@@ -282,6 +283,7 @@ class RecipePage(QWidget):
             self._update_controls()
             return
         self.last_result = result
+        self.recipe_finished.emit(result, self.recipe)
         if result.state is RecipeRunState.COMPLETED:
             message = f"Recipe completed in {result.duration_s:.3f}s"
         elif result.state is RecipeRunState.CANCELLED:

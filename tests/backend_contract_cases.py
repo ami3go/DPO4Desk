@@ -79,6 +79,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.supports_display_settings
     assert capabilities.supports_file_export
     assert capabilities.supports_settings_files
+    assert capabilities.supports_scope_setup_readback
     assert capabilities.supports_channel_configuration
     assert capabilities.supports_math_configuration
     assert capabilities.supports_measurements
@@ -255,6 +256,9 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert all(item.sample_count == 8 for item in enabled)
     scale = backend.get_horizontal_scale()
     assert scale > 0
+    setup = backend.read_scope_setup_string()
+    assert isinstance(setup, str)
+    assert setup
 
     with pytest.raises(InvalidConfigurationError):
         backend.read_waveform(5)

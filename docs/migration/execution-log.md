@@ -817,3 +817,54 @@
   the GUI thread.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — evidence page and setup readback
+
+- **Run ID:** 2026-12-18-evidence-page-16
+- **Date/time UTC:** 2026-12-18T05:11:10Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A18 Evidence GUI slice
+- **Status:** PARTIAL — evidence capture, bundle verification and setup readback
+  pass locally; rule-set evidence, automation/logger, live-view/log and
+  packaging/CI remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — added `supports_scope_setup_readback`.
+- `dpo4desk/backend/protocol.py` — added setup-string readback.
+- `dpo4desk/backend/simulator.py` and `driver.py` — implement/map setup-string
+  readback; adapter uses the driver's public settings helper.
+- `dpo4desk/ui/pages/recipe.py` — emits the completed recipe result for
+  downstream evidence capture.
+- `dpo4desk/ui/pages/evidence.py` — screen/waveform/setup selection, points,
+  output path, save/cancel and bundle result reporting.
+- `dpo4desk/ui/shell.py` — adds the Evidence page and wires recipe-result
+  handoff, connection state and shutdown.
+- `tests/test_ui_evidence.py` — recipe→evidence bundle end-to-end Qt test with
+  bundle verification.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `87 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `227 passed in 2.43s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- The evidence page currently records recipe results without an A16 rule-set
+  evaluation; rule selection/result capture remains pending.
+- Setup capture uses the adapter's public driver helper call, so the GUI still
+  has no raw SCPI/VISA access.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

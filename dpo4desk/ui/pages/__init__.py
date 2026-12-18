@@ -4,6 +4,7 @@ from .acquisition import AcquisitionPage
 from .channels import ChannelsPage
 from .connection import ConnectionPage
 from .display import DisplayPage
+from .evidence import EvidencePage
 from .file import FilePage
 from .measurement import MeasurementPage
 from .recipe import RecipePage
@@ -16,6 +17,7 @@ __all__ = [
     "ChannelsPage",
     "ConnectionPage",
     "DisplayPage",
+    "EvidencePage",
     "FilePage",
     "MeasurementPage",
     "RecipePage",

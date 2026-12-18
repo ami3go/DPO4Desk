@@ -23,6 +23,7 @@ from .pages import (
     ChannelsPage,
     ConnectionPage,
     DisplayPage,
+    EvidencePage,
     FilePage,
     MeasurementPage,
     RecipePage,
@@ -35,7 +36,6 @@ from .workers import BackendTaskRunner
 _PENDING_PAGES = (
     "Automation",
     "Logger",
-    "Evidence",
     "Live View",
     "Log",
 )
@@ -96,6 +96,8 @@ class MainWindow(QMainWindow):
         self._add_page("Export", self.scientific_export_page)
         self.recipe_page = RecipePage(self.backend, self.runner)
         self._add_page("Recipe", self.recipe_page)
+        self.evidence_page = EvidencePage(self.backend, self.runner)
+        self._add_page("Evidence", self.evidence_page)
         for title in _PENDING_PAGES:
             placeholder = QLabel(f"{title}\n\nNot yet migrated to the composed GUI.")
             placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -119,6 +121,8 @@ class MainWindow(QMainWindow):
         self.trend_page.status_message.connect(self.statusBar().showMessage)
         self.scientific_export_page.status_message.connect(self.statusBar().showMessage)
         self.recipe_page.status_message.connect(self.statusBar().showMessage)
+        self.evidence_page.status_message.connect(self.statusBar().showMessage)
+        self.recipe_page.recipe_finished.connect(self.evidence_page.set_recipe_result)
         self.connection_page.connected_changed.connect(self._on_connection_changed)
         self.connection_page.connected_changed.connect(self.acquisition_page.set_connected)
         self.connection_page.connected_changed.connect(self.channels_page.set_connected)
@@ -129,6 +133,7 @@ class MainWindow(QMainWindow):
         self.connection_page.connected_changed.connect(self.trend_page.set_connected)
         self.connection_page.connected_changed.connect(self.scientific_export_page.set_connected)
         self.connection_page.connected_changed.connect(self.recipe_page.set_connected)
+        self.connection_page.connected_changed.connect(self.evidence_page.set_connected)
         self.acquisition_page.set_connected(self.backend.connected)
         self.channels_page.set_connected(self.backend.connected)
         self.measurement_page.set_connected(self.backend.connected)
@@ -138,6 +143,7 @@ class MainWindow(QMainWindow):
         self.trend_page.set_connected(self.backend.connected)
         self.scientific_export_page.set_connected(self.backend.connected)
         self.recipe_page.set_connected(self.backend.connected)
+        self.evidence_page.set_connected(self.backend.connected)
         self.statusBar().showMessage(f"Ready. DPO4Desk using the {backend_name} backend.")
 
     def _add_page(self, title: str, widget: QWidget) -> None:
@@ -172,5 +178,6 @@ class MainWindow(QMainWindow):
         self.trend_page.shutdown()
         self.scientific_export_page.shutdown()
         self.recipe_page.shutdown()
+        self.evidence_page.shutdown()
         self.runner.shutdown(2000)
         super().closeEvent(event)

@@ -49,6 +49,7 @@ class BackendCapabilities:
     supports_display_settings: bool
     supports_file_export: bool
     supports_settings_files: bool
+    supports_scope_setup_readback: bool
     supports_channel_configuration: bool
     supports_math_configuration: bool
     supports_measurements: bool

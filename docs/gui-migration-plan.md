@@ -69,7 +69,7 @@ the driver package.
 - [x] A16 rules engine and A21 scientific export/import workflows ported.
 - [x] Scientific export page and acquisition-context metadata.
 - [x] Recipe GUI page with backend-target execution and step progress.
-- [ ] Evidence GUI page.
+- [x] Evidence GUI page for the latest recipe result.
 - Preserve feature parity; no silent feature deletion.
 
 ### Stage 4 — Packaging and distribution
@@ -143,7 +143,8 @@ the driver package.
   `dpo4desk.workflows` with the pure model tests.
 - [x] The Recipe page runs JSON recipes through `BackendRecipeTarget`, shows
   step progress and supports pause/resume/cancel.
-- [ ] The Evidence GUI page remains pending.
+- [x] The Evidence page captures screen/waveform/setup evidence for the latest
+  recipe result through the ported A18 bundle workflow.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

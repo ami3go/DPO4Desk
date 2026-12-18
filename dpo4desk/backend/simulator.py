@@ -312,6 +312,7 @@ class SimulatorBackend:
             supports_display_settings=True,
             supports_file_export=True,
             supports_settings_files=True,
+            supports_scope_setup_readback=True,
             supports_channel_configuration=True,
             supports_math_configuration=True,
             supports_measurements=True,
@@ -491,6 +492,11 @@ class SimulatorBackend:
             ),
             source_path=target,
         )
+
+    def read_scope_setup_string(self) -> str:
+        self._require_connected()
+        self._require_settings_files()
+        return "SIMULATED SETUP"
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         self._require_connected()

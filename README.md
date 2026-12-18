@@ -62,15 +62,16 @@ Implemented in the current scaffold:
 - Export page for enabled-channel NPZ/DPOZ scientific export with optional
   acquisition context;
 - Recipe page with JSON load/save, backend-target execution, step table and
-  pause/resume/cancel controls.
+  pause/resume/cancel controls;
+- Evidence page that captures screen PNG, waveforms and scope setup into a
+  signed evidence bundle for the latest recipe result.
 
 The waveform DTO preserves raw sample arrays so export/evidence/logger
 workflows can remain lossless.
 
 Not yet migrated:
 
-- automation/logger workflows and pages, the evidence GUI page, live-view and
-  log pages;
+- automation/logger workflows and pages, live-view and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

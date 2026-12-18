@@ -220,6 +220,7 @@ class TektronixDriverBackend:
                 callable(getattr(scope, name, None))
                 for name in ("save_scope_settings", "apply_scope_settings")
             ),
+            supports_scope_setup_readback=_has_setup_readback(),
             supports_channel_configuration=all(
                 callable(getattr(scope, name, None))
                 for name in (
@@ -482,6 +483,24 @@ class TektronixDriverBackend:
             schema_version=int(schema_value) if isinstance(schema_value, int) else None,
             source_path=target,
         )
+
+    def read_scope_setup_string(self) -> str:
+        scope = self._require_scope()
+        try:
+            from dpo4000_utils import read_scope_setup_string
+        except ImportError:
+            try:
+                from dpo4000_utils.settings import read_scope_setup_string
+            except ImportError as exc:
+                raise UnsupportedCapabilityError(
+                    "The installed driver version does not expose scope setup readback."
+                ) from exc
+        try:
+            ensure_connected = getattr(scope, "ensure_connected", None)
+            source = ensure_connected() if callable(ensure_connected) else scope
+            return str(read_scope_setup_string(source))
+        except Exception as exc:
+            raise self._translate(exc, default=SettingsFileError) from exc
 
     def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
         scope = self._require_scope()
@@ -964,6 +983,17 @@ def _channel_configuration_from_driver(
         invert=_optional_bool(data.get("invert")),
         probe_gain=_optional_float(data.get("probe_gain")),
     )
+
+
+def _has_setup_readback() -> bool:
+    try:
+        from dpo4000_utils import read_scope_setup_string
+    except ImportError:
+        try:
+            from dpo4000_utils.settings import read_scope_setup_string
+        except ImportError:
+            return False
+    return callable(read_scope_setup_string)
 
 
 def _path_argument(value: str | Path, label: str) -> Path:

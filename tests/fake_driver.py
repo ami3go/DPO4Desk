@@ -505,6 +505,7 @@ def make_fake_driver_module() -> types.ModuleType:
     module.AcquisitionConfig = AcquisitionConfig  # type: ignore[attr-defined]
     module.DisplayConfig = DisplayConfig  # type: ignore[attr-defined]
     module.list_visa_resources = lambda: ("USB0::0x0699::0x0401::FAKE0001::INSTR",)  # type: ignore[attr-defined]
+    module.read_scope_setup_string = lambda _scope: "FAKE SETUP"  # type: ignore[attr-defined]
     module.build_tcpip_instr_resource = _build_resource_instr  # type: ignore[attr-defined]
     module.build_tcpip_socket_resource = _build_resource_socket  # type: ignore[attr-defined]
     for name, value in {
