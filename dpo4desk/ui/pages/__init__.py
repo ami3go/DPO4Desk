@@ -7,6 +7,8 @@ from .connection import ConnectionPage
 from .display import DisplayPage
 from .evidence import EvidencePage
 from .file import FilePage
+from .live_view import LiveViewPage
+from .log import LogPage
 from .logger import LoggerPage
 from .measurement import MeasurementPage
 from .recipe import RecipePage
@@ -22,6 +24,8 @@ __all__ = [
     "DisplayPage",
     "EvidencePage",
     "FilePage",
+    "LiveViewPage",
+    "LogPage",
     "LoggerPage",
     "MeasurementPage",
     "RecipePage",

@@ -67,6 +67,8 @@ the driver package.
 - [x] Logger, retention, recovery and report workflows.
 - [x] Automation page for periodic scope-image capture and run limits.
 - [x] Logger page for waveform/measurement/mixed records and output formats.
+- [x] A22 live-stream workflow and Live View page.
+- [x] Log page with status-message fan-out.
 - [ ] Remaining automation modes and logger profile/retention/reporting UI.
 - [x] Measurement trend model and GUI page.
 - [x] A16 rules engine and A21 scientific export/import workflows ported.
@@ -152,6 +154,9 @@ the driver package.
   model/format tests.
 - [x] The Automation page captures periodic images with run limits; the Logger
   page runs waveform/measurement/mixed sessions with CSV/DPO4LOG output.
+- [x] The A22 live-stream workflow and Live View page stream selected channels
+  through the backend with decimation and scheduler state.
+- [x] The Log page collects status messages from every composed page.
 - [ ] Additional automation modes and the logger profile/retention/reporting UI
   remain pending.
 - [x] The standalone wheel packages all modules and the theme asset; CI is

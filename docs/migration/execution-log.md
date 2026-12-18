@@ -1038,3 +1038,56 @@
   passed to the backend's numeric channel contract.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — Live View workflow/page and Log page
+
+- **Run ID:** 2026-12-18-live-view-log-20
+- **Date/time UTC:** 2026-12-18T05:30:21Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A22 live view and application Log page
+- **Status:** PARTIAL — live streaming and log page pass locally; remaining
+  automation modes, logger profile/retention/reporting UI, worker parity and
+  hosted CI/HIL remain.
+
+### Changes
+
+- `dpo4desk/workflows/live_stream.py` — ported the A22 stream config/state,
+  engine, decimation and backend capture group/frame helpers.
+- `dpo4desk/workflows/waveform_utils.py` — added target waveform alignment
+  validation.
+- `dpo4desk/ui/widgets/live_waveform_plot.py` — multi-channel waveform plot.
+- `dpo4desk/ui/pages/live_view.py` — source selection, capture settings,
+  start/pause/resume/stop, status and live plot.
+- `dpo4desk/ui/pages/log.py` — rolling read-only application message log.
+- `dpo4desk/ui/shell.py` — replaces pending placeholders with Live View and Log
+  pages and fans status messages into the Log page.
+- `tests/test_workflows_live_stream.py`,
+  `tests/test_ui_live_view.py`, `tests/test_ui_log.py` — workflow, page and
+  status-log coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `165 files already formatted`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `355 passed in 3.62s`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited.
+
+### Notes
+
+- The Live View page uses the ported A22 engine with the backend worker and a
+  multi-channel plot widget. It does not expose automatic reconnect, matching
+  the A22 v1 restriction.
+- The composed shell no longer has pending placeholder pages; remaining work is
+  additional automation/logger UI, worker parity and hosted/hardware evidence.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

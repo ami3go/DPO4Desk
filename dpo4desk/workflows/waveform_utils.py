@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
+from ..backend.models import WaveformTrace
 from ..backend.validation import normalize_channel
 
 BINARY_ENCODINGS = ("RIBINARY", "RPBINARY", "SRIBINARY", "SRPBINARY")
@@ -70,6 +73,40 @@ def normalize_sample_width(width: int | str) -> int:
     return value
 
 
+def validate_waveform_alignment(waveforms: Sequence[WaveformTrace]) -> None:
+    if not waveforms:
+        raise ValueError("No enabled channels found.")
+    reference = waveforms[0]
+    for waveform in waveforms[1:]:
+        if waveform.sample_count != reference.sample_count:
+            raise ValueError(
+                f"Waveform sample-count mismatch: {reference.source} has "
+                f"{reference.sample_count}, {waveform.source} has {waveform.sample_count}."
+            )
+        if (
+            waveform.start_index != reference.start_index
+            or waveform.stop_index != reference.stop_index
+        ):
+            raise ValueError(
+                "Waveform transfer-range mismatch between "
+                f"{reference.source} and {waveform.source}."
+            )
+        for field in ("x_increment", "x_zero", "point_offset"):
+            left = getattr(reference.preamble, field)
+            right = getattr(waveform.preamble, field)
+            if not math.isclose(left, right, rel_tol=1e-12, abs_tol=1e-15):
+                raise ValueError(
+                    f"Waveform X-axis mismatch for {field}: "
+                    f"{reference.source}={left!r}, {waveform.source}={right!r}."
+                )
+        if waveform.preamble.x_unit != reference.preamble.x_unit:
+            raise ValueError(
+                f"Waveform X-unit mismatch: {reference.source}="
+                f"{reference.preamble.x_unit!r}, {waveform.source}="
+                f"{waveform.preamble.x_unit!r}."
+            )
+
+
 __all__ = [
     "BINARY_ENCODINGS",
     "WAVEFORM_ENCODINGS",
@@ -78,4 +115,5 @@ __all__ = [
     "normalize_sample_width",
     "normalize_waveform_encoding",
     "normalize_waveform_source",
+    "validate_waveform_alignment",
 ]

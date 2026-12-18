@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QLabel,
     QListWidget,
     QMainWindow,
     QStackedWidget,
@@ -26,7 +24,9 @@ from .pages import (
     DisplayPage,
     EvidencePage,
     FilePage,
+    LiveViewPage,
     LoggerPage,
+    LogPage,
     MeasurementPage,
     RecipePage,
     ScientificExportPage,
@@ -34,11 +34,6 @@ from .pages import (
     TriggerPage,
 )
 from .workers import BackendTaskRunner
-
-_PENDING_PAGES = (
-    "Live View",
-    "Log",
-)
 
 
 class MainWindow(QMainWindow):
@@ -111,11 +106,13 @@ class MainWindow(QMainWindow):
             self.preferences,
         )
         self._add_page("Logger", self.logger_page)
-        for title in _PENDING_PAGES:
-            placeholder = QLabel(f"{title}\n\nNot yet migrated to the composed GUI.")
-            placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            placeholder.setObjectName(f"placeholder{title.replace(' ', '')}")
-            self._add_page(title, placeholder)
+        self.live_view_page = LiveViewPage(
+            self.backend,
+            self.runner,
+        )
+        self._add_page("Live View", self.live_view_page)
+        self.log_page = LogPage()
+        self._add_page("Log", self.log_page)
 
         self.navigation.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.navigation.setCurrentRow(0)
@@ -124,19 +121,24 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
-        self.connection_page.status_message.connect(self.statusBar().showMessage)
-        self.acquisition_page.status_message.connect(self.statusBar().showMessage)
-        self.channels_page.status_message.connect(self.statusBar().showMessage)
-        self.measurement_page.status_message.connect(self.statusBar().showMessage)
-        self.trigger_page.status_message.connect(self.statusBar().showMessage)
-        self.file_page.status_message.connect(self.statusBar().showMessage)
-        self.display_page.status_message.connect(self.statusBar().showMessage)
-        self.trend_page.status_message.connect(self.statusBar().showMessage)
-        self.scientific_export_page.status_message.connect(self.statusBar().showMessage)
-        self.recipe_page.status_message.connect(self.statusBar().showMessage)
-        self.evidence_page.status_message.connect(self.statusBar().showMessage)
-        self.automation_page.status_message.connect(self.statusBar().showMessage)
-        self.logger_page.status_message.connect(self.statusBar().showMessage)
+        for page in (
+            self.connection_page,
+            self.acquisition_page,
+            self.channels_page,
+            self.measurement_page,
+            self.trigger_page,
+            self.file_page,
+            self.display_page,
+            self.trend_page,
+            self.scientific_export_page,
+            self.recipe_page,
+            self.evidence_page,
+            self.automation_page,
+            self.logger_page,
+            self.live_view_page,
+        ):
+            page.status_message.connect(self.statusBar().showMessage)
+            page.status_message.connect(self.log_page.append)
         self.recipe_page.recipe_finished.connect(self.evidence_page.set_recipe_result)
         self.connection_page.connected_changed.connect(self._on_connection_changed)
         self.connection_page.connected_changed.connect(self.acquisition_page.set_connected)
@@ -151,6 +153,7 @@ class MainWindow(QMainWindow):
         self.connection_page.connected_changed.connect(self.evidence_page.set_connected)
         self.connection_page.connected_changed.connect(self.automation_page.set_connected)
         self.connection_page.connected_changed.connect(self.logger_page.set_connected)
+        self.connection_page.connected_changed.connect(self.live_view_page.set_connected)
         self.acquisition_page.set_connected(self.backend.connected)
         self.channels_page.set_connected(self.backend.connected)
         self.measurement_page.set_connected(self.backend.connected)
@@ -163,6 +166,7 @@ class MainWindow(QMainWindow):
         self.evidence_page.set_connected(self.backend.connected)
         self.automation_page.set_connected(self.backend.connected)
         self.logger_page.set_connected(self.backend.connected)
+        self.live_view_page.set_connected(self.backend.connected)
         self.statusBar().showMessage(f"Ready. DPO4Desk using the {backend_name} backend.")
 
     def _apply_theme(self) -> None:
@@ -205,5 +209,6 @@ class MainWindow(QMainWindow):
         self.evidence_page.shutdown()
         self.automation_page.shutdown()
         self.logger_page.shutdown()
+        self.live_view_page.shutdown()
         self.runner.shutdown(2000)
         super().closeEvent(event)

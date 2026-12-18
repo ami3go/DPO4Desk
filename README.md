@@ -69,6 +69,9 @@ Implemented in the current scaffold:
 - Automation page with periodic scope-image capture and run limits;
 - Logger page with waveform/measurement/mixed records, CSV/DPO4LOG output
   formats and runtime counters;
+- Live View page with multi-channel streaming, decimation, pause/resume and
+  per-frame status;
+- Log page collecting application status messages from every composed page;
 - packaged dark theme stylesheet applied by the composed shell.
 
 The waveform DTO preserves raw sample arrays so export/evidence/logger
@@ -78,7 +81,6 @@ Not yet migrated:
 
 - additional automation modes (triggered, burst, conditional, logging,
   profiles, retention and reporting) and logger profile/retention/reporting UI;
-- live-view and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - hosted CI run evidence and physical HIL qualification.
 

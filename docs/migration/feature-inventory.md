@@ -86,7 +86,7 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/composition/pages/__init__.py` | 15 | 0 | `dpo4desk/ui/pages/__init__.py` | PORT | in progress — new page registry exists | Page registry. |
 | `dpo4000_utils/gui_qt/composition/pages/connection.py` | 160 | 1 | `dpo4desk/ui/pages/connection.py` | ADAPT | in progress — new backend-backed page exists | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/evidence.py` | 292 | 4 | `dpo4desk/ui/pages/evidence.py` | ADAPT | migrated — backend-driven evidence page exists | Composition page; replaced driver imports with backend services/models. |
-| `dpo4000_utils/gui_qt/composition/pages/live_waveform.py` | 608 | 2 | `dpo4desk/ui/pages/live_waveform.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
+| `dpo4000_utils/gui_qt/composition/pages/live_waveform.py` | 608 | 2 | `dpo4desk/ui/pages/live_view.py` | ADAPT | migrated — backend-driven live waveform page exists | Composition page; replaced driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/recipe.py` | 523 | 2 | `dpo4desk/ui/pages/recipe.py` | ADAPT | migrated — backend-driven recipe load/run/progress page exists | Composition page; replaced driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/scientific_export.py` | 185 | 2 | `dpo4desk/ui/pages/scientific_export.py` | ADAPT | migrated — backend-driven NPZ/DPOZ export page exists | Composition page; replaced driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/trend.py` | 508 | 2 | `dpo4desk/ui/pages/trend.py` | ADAPT | migrated — backend-driven trend page exists | Composition page; replaced driver imports with backend services/models. |
@@ -112,7 +112,7 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/logger_retention_window.py` | 213 | 2 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_retention` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_rotation_window.py` | 135 | 3 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_rotation` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_window.py` | 321 | 4 | `dpo4desk/ui/pages/logger.py` | REBUILD | in progress — waveform/measurement/mixed logging and output formats migrated | Legacy logger `logger` behavior; preserve in the logger page/panels. |
-| `dpo4000_utils/gui_qt/main_window.py` | 942 | 7 | `dpo4desk/ui/shell.py` | REBUILD | in progress — composition shell, backend worker, trigger/horizontal, file and settings-save/restore actions migrated; feature parity pending | Behavior reference for shell and widgets; do not retain the inheritance chain. |
+| `dpo4000_utils/gui_qt/main_window.py` | 942 | 7 | `dpo4desk/ui/shell.py` | REBUILD | in progress — composition shell, backend worker, trigger/horizontal, file, settings-save/restore and status log page migrated; feature parity pending | Behavior reference for shell and widgets; do not retain the inheritance chain. |
 | `dpo4000_utils/gui_qt/measurement_window.py` | 273 | 1 | `dpo4desk/ui/pages/measurement.py` | REBUILD | in progress — MEAS1..MEAS8 table, apply, value read and disable migrated | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/milestone_a_window.py` | 263 | 2 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy A-feature composition; use as feature reference. |
 | `dpo4000_utils/gui_qt/preview_actions_window.py` | 493 | 1 | `dpo4desk/ui/pages/file.py` | REBUILD | in progress — PNG/CSV/settings save and confirmed settings restore migrated | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
@@ -137,7 +137,7 @@ dpo4desk/
 | `evidence.py` | 802 | A18 evidence bundles | PORTED to `dpo4desk/workflows/evidence.py`; GUI page pending. |
 | `trend.py` | 290 | A20 measurement trend model | PORTED to `dpo4desk/workflows/trend.py` (pure model) and used by the migrated Trend page. |
 | `scientific_export.py` | 737 | A21 scientific export/import | PORTED to `dpo4desk/workflows/scientific_export.py`; used by the migrated Export page. |
-| `live_stream.py` | 557 | A22 live waveform scheduling | PORT to `dpo4desk/workflows/live_stream.py`; backend supplies data. |
+| `live_stream.py` | 557 | A22 live waveform scheduling | PORTED to `dpo4desk/workflows/live_stream.py`; backend supplies data. |
 | `acquisition_context.py` | 112 | A21/evidence export context | PORTED to `dpo4desk/workflows/acquisition_context.py`; uses backend readbacks. |
 | `baseline_capture.py`, `baseline_compare.py` | 715 | Baseline/regression workflows; inspect reachability | INSPECT, then port if the composed GUI exposes these operations. |
 | `control.py` | 1350 | Models, validators and SCPI builders | SPLIT: presentation models/validators to `dpo4desk/models/`; SCPI builders stay in driver and are wrapped by the adapter. |
