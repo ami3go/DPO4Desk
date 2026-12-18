@@ -50,6 +50,8 @@ the driver package.
   (The backend owns the persistent session, the dedicated runner serializes work
   and supports queued-task cancellation and shutdown callback suppression.)
 - [x] Add adapter contract tests against mocked public driver objects.
+- [x] Add a driver-extra compatibility test for the real installed driver's
+  public API surface.
 
 ### Stage 3 — Migrate remaining existing GUI capabilities
 - [x] Channel configuration and labels.

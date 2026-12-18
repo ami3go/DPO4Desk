@@ -75,7 +75,9 @@ Implemented in the current scaffold:
 - Log page collecting application status messages from every composed page;
 - packaged dark theme stylesheet applied by the composed shell;
 - serialized backend worker with queued-task cancellation and shutdown-suppressed
-  callbacks.
+  callbacks;
+- a driver-extra compatibility test that validates the installed driver's public
+  API surface used by the adapter.
 
 The waveform DTO preserves raw sample arrays so export/evidence/logger
 workflows can remain lossless.

@@ -1218,3 +1218,41 @@
   schedule.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — real driver-extra compatibility test
+
+- **Run ID:** 2026-12-18-driver-extra-compat-24
+- **Date/time UTC:** 2026-12-18T05:37:39Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Driver-extra compatibility verification
+- **Status:** PASS in the locally installed driver environment; the test skips
+  when the optional driver is absent.
+
+### Changes
+
+- `tests/test_driver_extra_compatibility.py` — validates the real
+  `DPO4000Scope` public methods used by the adapter, the public setup helper,
+  resource listing, and adapter construction without connecting.
+- `.github/workflows/ci.yml` — driver-extra job runs the compatibility test
+  explicitly before the full suite.
+
+### Commands and results
+
+- Main environment:
+  - `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+    — `358 passed, 1 skipped` (driver optional).
+  - `ruff check dpo4desk tests` — `All checks passed!`
+  - `ruff format --check dpo4desk tests` — `167 files already formatted`.
+- Driver-extra environment:
+  - `QT_QPA_PLATFORM=offscreen ... -m pytest -q tests/test_driver_extra_compatibility.py`
+    — `2 passed`.
+  - Full driver-extra suite earlier in this round: `360 passed`.
+
+### Notes
+
+- The compatibility test inspects the installed driver class and constructs the
+  adapter; it does not open a VISA resource or connect to hardware.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
