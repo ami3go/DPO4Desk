@@ -49,6 +49,13 @@ def test_automation_page_runs_once_and_controls_state(tmp_path, qtbot) -> None:
     qtbot.mouseClick(automation.stop_button, Qt.MouseButton.LeftButton)
     assert automation.controller.state is AutomationState.IDLE
 
+    qtbot.mouseClick(automation.waveform_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: automation.last_csv is not None, timeout=5000)
+    csv_path = automation.last_csv
+    assert csv_path is not None
+    assert csv_path.exists()
+    assert "CH1_V" in csv_path.read_text(encoding="utf-8")
+
     qtbot.mouseClick(connection.disconnect_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: not backend.connected, timeout=3000)
     assert not automation.start_button.isEnabled()

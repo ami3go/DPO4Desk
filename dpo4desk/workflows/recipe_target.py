@@ -53,7 +53,8 @@ class BackendRecipeTarget:
     def save_image_path(self, path: str | Path) -> str:
         return str(self._backend.save_screen_png(path))
 
-    def save_all_channels_to_single_csv(self, path: str | Path) -> str:
+    def save_all_channels_to_single_csv(self, path: str | Path, **kwargs: Any) -> str:
+        del kwargs
         return str(self._backend.save_waveforms_csv(path))
 
     def read_channel_waveform_data(self, channel: int | str, **kwargs: Any) -> Any:

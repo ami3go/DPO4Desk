@@ -1174,3 +1174,47 @@
   VISA resource.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — waveform-record automation mode
+
+- **Run ID:** 2026-12-18-automation-waveform-23
+- **Date/time UTC:** 2026-12-18T05:35:34Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A3 waveform logging UI
+- **Status:** PARTIAL — waveform-record CSV logging passes locally; triggered,
+  burst, conditional and profile/retention/reporting UI remain.
+
+### Changes
+
+- `dpo4desk/ui/pages/automation.py` — added full-record waveform CSV capture
+  using the ported A3 `save_full_record_csv` workflow and backend facade.
+- `dpo4desk/workflows/recipe_target.py` — accepts the legacy `point_count`
+  keyword on single-CSV saves so ported automation workflows can call it.
+- `tests/test_ui_automation.py` — added waveform CSV capture and content checks.
+- Documentation updated to note that measurement logging is covered by the
+  Logger page's measurement mode.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `166 files already formatted`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `358 passed in 3.91s`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited.
+
+### Notes
+
+- The automation waveform option writes one full-record CSV using the current
+  output folder and filename prefix; it does not start a periodic waveform
+  schedule.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

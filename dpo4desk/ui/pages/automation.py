@@ -1,4 +1,4 @@
-"""Periodic-image automation page for the DPO4Desk shell."""
+"""Periodic-image and waveform-record automation page for the DPO4Desk shell."""
 
 from __future__ import annotations
 
@@ -31,14 +31,16 @@ from ...workflows.automation import (
     RunLimits,
     RunLimitTracker,
     collision_safe_path,
+    save_full_record_csv,
 )
+from ...workflows.recipe_target import BackendRecipeTarget
 from ..workers import BackendTaskRunner
 
 _INTERVAL_FACTORS = {"seconds": 1.0, "minutes": 60.0, "hours": 3600.0}
 
 
 class AutomationPage(QWidget):
-    """A1 periodic scope-image capture with A8 run limits."""
+    """A1 periodic scope-image capture and A3 waveform-record logging."""
 
     status_message = Signal(str)
 
@@ -60,7 +62,9 @@ class AutomationPage(QWidget):
         self._timer.timeout.connect(self._on_timer)
         self._closed = False
         self._connected = bool(backend.connected)
+        self._waveform_busy = False
         self.last_path: Path | None = None
+        self.last_csv: Path | None = None
         self._build_ui()
         self._update_controls()
         self._refresh_status()
@@ -137,6 +141,16 @@ class AutomationPage(QWidget):
         limits_form.addRow("Maximum duration", self.max_duration)
         layout.addWidget(limits_group)
 
+        waveform_group = QGroupBox("Waveform record")
+        waveform_layout = QVBoxLayout(waveform_group)
+        self.waveform_button = QPushButton("Save full record CSV")
+        self.waveform_button.clicked.connect(self.save_waveform_record)
+        waveform_layout.addWidget(self.waveform_button)
+        self.waveform_label = QLabel("No waveform record yet")
+        self.waveform_label.setWordWrap(True)
+        waveform_layout.addWidget(self.waveform_label)
+        layout.addWidget(waveform_group)
+
         controls = QHBoxLayout()
         self.run_once_button = QPushButton("Run once")
         self.run_once_button.clicked.connect(self.run_once)
@@ -157,6 +171,63 @@ class AutomationPage(QWidget):
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
         layout.addStretch(1)
+
+    def save_waveform_record(self) -> None:
+        if (
+            self._closed
+            or not self._connected
+            or self._waveform_busy
+            or self._controller.state is not AutomationState.IDLE
+        ):
+            return
+        naming = FileNaming(
+            prefix=self.prefix.text().strip(),
+            base="waveform",
+            extension=".csv",
+            fallback="waveform",
+        )
+        target = collision_safe_path(
+            build_output_path(
+                resolve_output_folder(
+                    self.output_folder.text().strip(), default_name="scope_gui_output"
+                ),
+                naming,
+            )
+        )
+        self._waveform_busy = True
+        self._set_status(f"Saving waveform record {target.name}…")
+        self._update_controls()
+        target_scope = BackendRecipeTarget(self.backend)
+
+        def operation():
+            return save_full_record_csv(target_scope, target)
+
+        def success(result: object) -> None:
+            self._waveform_busy = False
+            if self._closed:
+                return
+            error = getattr(result, "error", "")
+            if error:
+                self._set_status(f"Waveform record failed: {error}", error=True)
+            else:
+                csv_path = getattr(result, "csv_path", None)
+                self.last_csv = Path(str(csv_path)) if csv_path is not None else target
+                self.waveform_label.setText(str(self.last_csv))
+                self._set_status(f"Saved waveform record {self.last_csv}")
+            self._update_controls()
+
+        def failure(error: BaseException) -> None:
+            self._waveform_busy = False
+            if not self._closed:
+                self._set_status(f"Waveform record failed: {error}", error=True)
+                self._update_controls()
+
+        try:
+            self.runner.submit(operation, on_success=success, on_error=failure)
+        except Exception as exc:  # noqa: BLE001 - runner may already be shut down.
+            self._waveform_busy = False
+            self._set_status(f"Waveform record failed: {exc}", error=True)
+            self._update_controls()
 
     def set_connected(self, connected: bool) -> None:
         self._connected = bool(connected)
@@ -320,7 +391,10 @@ class AutomationPage(QWidget):
 
     def _update_controls(self) -> None:
         editable = (
-            self._connected and not self._closed and self._controller.state is AutomationState.IDLE
+            self._connected
+            and not self._closed
+            and not self._waveform_busy
+            and self._controller.state is AutomationState.IDLE
         )
         for widget in (
             self.interval_value,
@@ -333,7 +407,10 @@ class AutomationPage(QWidget):
         ):
             widget.setEnabled(editable)
         self.start_button.setEnabled(editable)
-        self.run_once_button.setEnabled(self._connected and not self._closed)
+        self.waveform_button.setEnabled(editable)
+        self.run_once_button.setEnabled(
+            self._connected and not self._closed and not self._waveform_busy
+        )
         self.pause_button.setEnabled(
             self._controller.state in {AutomationState.RUNNING, AutomationState.PAUSED}
         )
