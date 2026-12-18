@@ -71,7 +71,8 @@ the driver package.
 - [x] Logger page for waveform/measurement/mixed records and output formats.
 - [x] A22 live-stream workflow and Live View page.
 - [x] Log page with status-message fan-out.
-- [ ] Triggered, burst, conditional and profile/retention/reporting UI.
+- [x] Conditional-capture polling with configurable match/cooldown and image/CSV artifacts.
+- [ ] Triggered, burst and profile/retention/reporting UI.
 - [x] Measurement trend model and GUI page.
 - [x] A16 rules engine and A21 scientific export/import workflows ported.
 - [x] Scientific export page and acquisition-context metadata.
@@ -154,16 +155,15 @@ the driver package.
   recipe result through the ported A18 bundle workflow.
 - [x] The A1–A12 automation and L1–L14 logger workflows are ported with their
   model/format tests.
-- [x] The Automation page captures periodic images with run limits and saves
-  full-record waveform CSV files; the Logger page runs waveform/measurement/
-  mixed sessions with CSV/DPO4LOG output.
+- [x] The Automation page captures periodic images with run limits, saves
+  full-record waveform CSV files and polls conditional-capture rules; the Logger
+  page runs waveform/measurement/mixed sessions with CSV/DPO4LOG output.
 - [x] The A22 live-stream workflow and Live View page stream selected channels
   through the backend with decimation and scheduler state.
 - [x] The Log page collects status messages from every composed page.
 - [x] The backend worker serializes operations, supports queued-task cancellation
   and suppresses callbacks after shutdown; disconnect cleanup remains per-page.
-- [ ] Triggered, burst, conditional and profile/retention/reporting UI remain
-  pending.
+- [ ] Triggered, burst and profile/retention/reporting UI remain pending.
 - [x] The standalone wheel packages all modules and the theme asset; CI is
   configured for Linux, Windows, clean-wheel install and the driver extra.
 - [ ] Hosted CI run evidence and physical HIL remain open.

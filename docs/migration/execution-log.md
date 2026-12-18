@@ -1304,3 +1304,41 @@
   and external hosted/HIL evidence, not a driver-boundary violation.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — conditional-capture automation mode
+
+- **Run ID:** 2026-12-18-automation-conditional-26
+- **Date/time UTC:** 2026-12-18T05:41:47Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A5/A6 conditional-capture UI
+- **Status:** PARTIAL — conditional polling and artifact capture pass locally;
+  triggered, burst and profile/retention/reporting UI remain.
+
+### Changes
+
+- `dpo4desk/ui/pages/automation.py` — added a Conditional capture panel with
+  measurement slot, operator, threshold/high limit, consecutive-match count,
+  cooldown, artifact action, poll and reset actions.
+- `tests/test_ui_automation.py` — verifies a configured measurement fires a
+  condition and writes an image artifact.
+- Documentation and final report updated with the conditional-mode coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests` — `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests` — `168 files already formatted`.
+- Main environment: `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` —
+  `359 passed, 1 skipped`.
+- Driver-extra environment: full suite — `361 passed`.
+- Offscreen simulator smoke — exit 0.
+
+### Notes
+
+- The conditional mode uses the ported evaluator and poll workflow through
+  `BackendRecipeTarget`; it does not issue raw SCPI.
+- A poll against a disabled measurement slot reports the structured invalid
+  condition rather than clicking through to a capture.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

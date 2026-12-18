@@ -75,10 +75,12 @@ this offline environment.
 These are product-parity or external-qualification items rather than driver
 boundary changes:
 
-- Composed UI panels for triggered-image, burst, conditional, automation
+- Composed UI panels for triggered-image, burst, automation
   profiles/retention/reporting and logger profile/retention/reporting workflows.
   Their workflow/service layers are ported and tested; the dedicated legacy
   windows are not rebuilt.
+- Conditional capture now has a poll UI; its artifacts and cooldown state are
+  covered by the Automation page tests.
 - Hosted CI run evidence, including the configured Windows job.
 - Physical HIL qualification. This requires explicit operator authorization and
   an exclusive bench reservation; simulator and CI evidence must not be treated

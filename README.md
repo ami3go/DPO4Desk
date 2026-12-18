@@ -66,8 +66,8 @@ Implemented in the current scaffold:
   pause/resume/cancel controls;
 - Evidence page that captures screen PNG, waveforms and scope setup into a
   signed evidence bundle for the latest recipe result;
-- Automation page with periodic scope-image capture, run limits and full-record
-  waveform CSV logging;
+- Automation page with periodic scope-image capture, run limits, full-record
+  waveform CSV logging and conditional-capture polling;
 - Logger page with waveform/measurement/mixed records, CSV/DPO4LOG output
   formats and runtime counters;
 - Live View page with multi-channel streaming, decimation, pause/resume and
@@ -84,8 +84,8 @@ workflows can remain lossless.
 
 Not yet migrated:
 
-- additional automation modes (triggered, burst, conditional, profiles,
-  retention and reporting) and logger profile/retention/reporting UI;
+- additional automation modes (triggered, burst, profiles, retention and
+  reporting) and logger profile/retention/reporting UI;
 - hosted CI run evidence and physical HIL qualification.
 
 `REBUILD` entries in

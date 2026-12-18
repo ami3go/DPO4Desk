@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
-from dpo4desk.backend import SimulatorBackend
+from dpo4desk.backend import MeasurementConfiguration, SimulatorBackend
 from dpo4desk.ui import MainWindow
 from dpo4desk.workflows.automation import AutomationState
 
@@ -55,6 +55,27 @@ def test_automation_page_runs_once_and_controls_state(tmp_path, qtbot) -> None:
     assert csv_path is not None
     assert csv_path.exists()
     assert "CH1_V" in csv_path.read_text(encoding="utf-8")
+
+    backend.configure_measurement(
+        MeasurementConfiguration(
+            slot=1,
+            measurement_type="MAXIMUM",
+            source1="CH1",
+        )
+    )
+    automation.conditional_slot.setValue(1)
+    automation.conditional_operator.setCurrentText(">")
+    automation.conditional_threshold.setValue(0.0)
+    automation.conditional_action.setCurrentIndex(0)
+    qtbot.mouseClick(automation.poll_condition_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: automation.last_conditional is not None, timeout=5000)
+    conditional = automation.last_conditional
+    assert conditional is not None
+    assert conditional.evaluation.fire is True
+    assert conditional.captured is True
+    assert conditional.artifacts is not None
+    assert conditional.artifacts.image_path is not None
+    assert conditional.artifacts.image_path.exists()
 
     qtbot.mouseClick(connection.disconnect_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: not backend.connected, timeout=3000)

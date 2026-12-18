@@ -1,4 +1,4 @@
-"""Periodic-image and waveform-record automation page for the DPO4Desk shell."""
+"""Periodic-image, waveform-record and conditional-capture automation page."""
 
 from __future__ import annotations
 
@@ -25,12 +25,17 @@ from ...backend import ScopeBackend
 from ...config import FileNaming, build_output_path, resolve_output_folder
 from ...preferences import GuiPreferences
 from ...workflows.automation import (
+    CONDITION_OPERATORS,
+    ArtifactAction,
     AutomationState,
+    ConditionalCaptureConfig,
+    ConditionalEvaluator,
     PeriodicImageConfig,
     PeriodicImageController,
     RunLimits,
     RunLimitTracker,
     collision_safe_path,
+    run_conditional_poll,
     save_full_record_csv,
 )
 from ...workflows.recipe_target import BackendRecipeTarget
@@ -63,8 +68,11 @@ class AutomationPage(QWidget):
         self._closed = False
         self._connected = bool(backend.connected)
         self._waveform_busy = False
+        self._conditional_busy = False
+        self._conditional_evaluator: ConditionalEvaluator | None = None
         self.last_path: Path | None = None
         self.last_csv: Path | None = None
+        self.last_conditional: object | None = None
         self._build_ui()
         self._update_controls()
         self._refresh_status()
@@ -151,6 +159,53 @@ class AutomationPage(QWidget):
         waveform_layout.addWidget(self.waveform_label)
         layout.addWidget(waveform_group)
 
+        conditional_group = QGroupBox("Conditional capture")
+        conditional_form = QFormLayout(conditional_group)
+        self.conditional_slot = QSpinBox()
+        self.conditional_slot.setRange(1, 8)
+        self.conditional_slot.setValue(1)
+        conditional_form.addRow("Measurement slot", self.conditional_slot)
+        self.conditional_operator = QComboBox()
+        self.conditional_operator.addItems(CONDITION_OPERATORS)
+        conditional_form.addRow("Operator", self.conditional_operator)
+        self.conditional_threshold = QDoubleSpinBox()
+        self.conditional_threshold.setRange(-1.0e9, 1.0e9)
+        self.conditional_threshold.setDecimals(6)
+        self.conditional_threshold.setValue(0.0)
+        conditional_form.addRow("Threshold", self.conditional_threshold)
+        self.conditional_high = QDoubleSpinBox()
+        self.conditional_high.setRange(-1.0e9, 1.0e9)
+        self.conditional_high.setDecimals(6)
+        self.conditional_high.setValue(0.0)
+        conditional_form.addRow("High limit", self.conditional_high)
+        self.conditional_matches = QSpinBox()
+        self.conditional_matches.setRange(1, 100)
+        self.conditional_matches.setValue(1)
+        conditional_form.addRow("Consecutive matches", self.conditional_matches)
+        self.conditional_cooldown = QDoubleSpinBox()
+        self.conditional_cooldown.setRange(1.0, 86_400.0)
+        self.conditional_cooldown.setDecimals(1)
+        self.conditional_cooldown.setValue(1.0)
+        self.conditional_cooldown.setSuffix(" s")
+        conditional_form.addRow("Cooldown", self.conditional_cooldown)
+        self.conditional_action = QComboBox()
+        self.conditional_action.addItem("Image", ArtifactAction.IMAGE)
+        self.conditional_action.addItem("CSV", ArtifactAction.CSV)
+        self.conditional_action.addItem("Image + CSV", ArtifactAction.IMAGE_CSV)
+        conditional_form.addRow("Capture action", self.conditional_action)
+        conditional_buttons = QHBoxLayout()
+        self.poll_condition_button = QPushButton("Poll condition")
+        self.poll_condition_button.clicked.connect(self.poll_condition)
+        conditional_buttons.addWidget(self.poll_condition_button)
+        self.reset_condition_button = QPushButton("Reset condition")
+        self.reset_condition_button.clicked.connect(self.reset_condition)
+        conditional_buttons.addWidget(self.reset_condition_button)
+        conditional_form.addRow(conditional_buttons)
+        self.conditional_label = QLabel("No conditional poll yet")
+        self.conditional_label.setWordWrap(True)
+        conditional_form.addRow(self.conditional_label)
+        layout.addWidget(conditional_group)
+
         controls = QHBoxLayout()
         self.run_once_button = QPushButton("Run once")
         self.run_once_button.clicked.connect(self.run_once)
@@ -177,6 +232,7 @@ class AutomationPage(QWidget):
             self._closed
             or not self._connected
             or self._waveform_busy
+            or self._conditional_busy
             or self._controller.state is not AutomationState.IDLE
         ):
             return
@@ -229,6 +285,131 @@ class AutomationPage(QWidget):
             self._set_status(f"Waveform record failed: {exc}", error=True)
             self._update_controls()
 
+    def poll_condition(self) -> None:
+        if (
+            self._closed
+            or not self._connected
+            or self._conditional_busy
+            or self._waveform_busy
+            or self._controller.state is not AutomationState.IDLE
+        ):
+            return
+        operator = self.conditional_operator.currentText()
+        try:
+            config = ConditionalCaptureConfig(
+                slot=int(self.conditional_slot.value()),
+                operator=operator,
+                threshold=float(self.conditional_threshold.value()),
+                high=(
+                    float(self.conditional_high.value())
+                    if operator in {"inside", "outside"}
+                    else None
+                ),
+                consecutive_matches=int(self.conditional_matches.value()),
+                cooldown_s=float(self.conditional_cooldown.value()),
+            )
+        except ValueError as exc:
+            self._set_status(f"Conditional configuration is invalid: {exc}", error=True)
+            return
+        if self._conditional_evaluator is None or self._conditional_evaluator.config != config:
+            self._conditional_evaluator = ConditionalEvaluator(config)
+        evaluator = self._conditional_evaluator
+        action = self.conditional_action.currentData()
+        if not isinstance(action, ArtifactAction):
+            action = ArtifactAction(str(action))
+        folder = resolve_output_folder(
+            self.output_folder.text().strip(), default_name="scope_gui_output"
+        )
+        image_path = collision_safe_path(
+            build_output_path(
+                folder,
+                FileNaming(
+                    prefix=self.prefix.text().strip(),
+                    base="conditional",
+                    extension=".png",
+                    fallback="conditional",
+                ),
+            )
+        )
+        csv_path = collision_safe_path(
+            build_output_path(
+                folder,
+                FileNaming(
+                    prefix=self.prefix.text().strip(),
+                    base="conditional",
+                    extension=".csv",
+                    fallback="conditional",
+                ),
+            )
+        )
+        image_target = (
+            image_path if action in {ArtifactAction.IMAGE, ArtifactAction.IMAGE_CSV} else None
+        )
+        csv_target = csv_path if action in {ArtifactAction.CSV, ArtifactAction.IMAGE_CSV} else None
+        self._conditional_busy = True
+        self._set_status("Polling conditional measurement…")
+        self._update_controls()
+        target_scope = BackendRecipeTarget(self.backend)
+
+        def operation():
+            return run_conditional_poll(
+                target_scope,
+                evaluator,
+                now_s=time.monotonic(),
+                action=action,
+                image_path=image_target,
+                csv_path=csv_target,
+            )
+
+        def success(result: object) -> None:
+            self._conditional_busy = False
+            if self._closed:
+                return
+            self.last_conditional = result
+            evaluation = result.evaluation
+            artifacts = result.artifacts
+            if not evaluation.valid:
+                self._set_status(f"Conditional poll invalid: {evaluation.error}", error=True)
+                label = f"Invalid: {evaluation.error}"
+            elif evaluation.fire and artifacts is not None:
+                if artifacts.success:
+                    self._set_status("Conditional capture saved")
+                    label = f"Fired at {evaluation.value}; captured {artifacts.image_path or artifacts.csv_path}"
+                else:
+                    self._set_status(f"Conditional capture failed: {artifacts.error}", error=True)
+                    label = f"Fired at {evaluation.value}; capture failed: {artifacts.error}"
+            else:
+                self._set_status(
+                    f"Conditional poll: value={evaluation.value}, matched={evaluation.matched}, "
+                    f"streak={evaluation.streak}"
+                )
+                label = (
+                    f"value={evaluation.value} matched={evaluation.matched} "
+                    f"streak={evaluation.streak} cooldown={evaluation.cooldown_remaining_s:.2f}s"
+                )
+            self.conditional_label.setText(label)
+            self._update_controls()
+
+        def failure(error: BaseException) -> None:
+            self._conditional_busy = False
+            if not self._closed:
+                self._set_status(f"Conditional poll failed: {error}", error=True)
+                self._update_controls()
+
+        try:
+            self.runner.submit(operation, on_success=success, on_error=failure)
+        except Exception as exc:  # noqa: BLE001 - runner may already be shut down.
+            self._conditional_busy = False
+            self._set_status(f"Conditional poll failed: {exc}", error=True)
+            self._update_controls()
+
+    def reset_condition(self) -> None:
+        if self._conditional_evaluator is not None:
+            self._conditional_evaluator.reset()
+        self.last_conditional = None
+        self.conditional_label.setText("Condition reset")
+        self._set_status("Conditional state reset")
+
     def set_connected(self, connected: bool) -> None:
         self._connected = bool(connected)
         if not self._connected and self._controller.state is not AutomationState.IDLE:
@@ -242,12 +423,12 @@ class AutomationPage(QWidget):
         self._controller.stop()
 
     def run_once(self) -> None:
-        if self._closed or not self._connected:
+        if self._closed or not self._connected or self._waveform_busy or self._conditional_busy:
             return
         self._begin_event(force=True)
 
     def start(self) -> None:
-        if self._closed or not self._connected:
+        if self._closed or not self._connected or self._waveform_busy or self._conditional_busy:
             return
         if self._controller.state is not AutomationState.IDLE:
             return
@@ -394,6 +575,7 @@ class AutomationPage(QWidget):
             self._connected
             and not self._closed
             and not self._waveform_busy
+            and not self._conditional_busy
             and self._controller.state is AutomationState.IDLE
         )
         for widget in (
@@ -404,12 +586,29 @@ class AutomationPage(QWidget):
             self.prefix,
             self.max_events,
             self.max_duration,
+            self.conditional_slot,
+            self.conditional_operator,
+            self.conditional_threshold,
+            self.conditional_high,
+            self.conditional_matches,
+            self.conditional_cooldown,
+            self.conditional_action,
         ):
             widget.setEnabled(editable)
         self.start_button.setEnabled(editable)
         self.waveform_button.setEnabled(editable)
+        self.poll_condition_button.setEnabled(editable)
+        self.reset_condition_button.setEnabled(
+            self._connected
+            and not self._closed
+            and not self._conditional_busy
+            and self._conditional_evaluator is not None
+        )
         self.run_once_button.setEnabled(
-            self._connected and not self._closed and not self._waveform_busy
+            self._connected
+            and not self._closed
+            and not self._waveform_busy
+            and not self._conditional_busy
         )
         self.pause_button.setEnabled(
             self._controller.state in {AutomationState.RUNNING, AutomationState.PAUSED}
