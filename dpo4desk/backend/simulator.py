@@ -10,11 +10,12 @@ from __future__ import annotations
 import math
 import struct
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
 from .errors import (
     AcquisitionFailedError,
+    BackendError,
     BackendStateError,
     ConnectionFailedError,
     DataDecodeError,
@@ -24,6 +25,7 @@ from .errors import (
 )
 from .models import (
     BackendCapabilities,
+    ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
     WaveformPreamble,
@@ -41,6 +43,23 @@ SIMULATED_IDENTITY = InstrumentIdentity(
 )
 _SIMULATED_ACQUIRED_AT = datetime(2026, 1, 1, tzinfo=timezone.utc)
 _DEFAULT_POINTS = 1000
+
+
+def _default_channel_configurations() -> dict[int, ChannelConfiguration]:
+    return {
+        channel: ChannelConfiguration(
+            channel=channel,
+            display=True,
+            scale=1.0,
+            position=0.0,
+            offset=0.0,
+            coupling="DC",
+            bandwidth="FULL",
+            invert=False,
+            probe_gain=1.0,
+        )
+        for channel in range(1, 5)
+    }
 
 
 def _png_chunk(tag: bytes, payload: bytes) -> bytes:
@@ -77,6 +96,7 @@ class SimulatorFaults:
     fail_screenshot: bool = False
     fail_waveform: bool = False
     fail_acquisition_control: bool = False
+    fail_channel_configuration: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -96,6 +116,8 @@ class SimulatorBackend:
         self._resource = ""
         self._timeout_ms = 20_000
         self._acquiring = False
+        self._channel_configs = _default_channel_configurations()
+        self._channel_labels = {channel: "" for channel in range(1, 5)}
 
     @property
     def connected(self) -> bool:
@@ -154,6 +176,8 @@ class SimulatorBackend:
         self._timeout_ms = timeout
         self._connected = True
         self._acquiring = False
+        self._channel_configs = _default_channel_configurations()
+        self._channel_labels = {channel: "" for channel in range(1, 5)}
         return SIMULATED_IDENTITY
 
     def disconnect(self) -> None:
@@ -178,6 +202,7 @@ class SimulatorBackend:
             supports_screen_capture=True,
             supports_waveform_read=True,
             supports_acquisition_control=True,
+            supports_channel_configuration=True,
             supports_decoded_bus_events=False,
         )
 
@@ -214,6 +239,47 @@ class SimulatorBackend:
     def force_trigger(self) -> None:
         self._require_connected()
         self._require_acquisition_control()
+
+    def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
+        self._require_connected()
+        self._require_channel_configuration()
+        channel_number = normalize_channel(channel)
+        return self._channel_configs[channel_number]
+
+    def configure_channel(self, configuration: ChannelConfiguration) -> None:
+        self._require_connected()
+        self._require_channel_configuration()
+        channel_number = normalize_channel(configuration.channel)
+        current = self._channel_configs[channel_number]
+        updates = {
+            name: value
+            for name in (
+                "display",
+                "scale",
+                "position",
+                "offset",
+                "coupling",
+                "bandwidth",
+                "invert",
+                "probe_gain",
+            )
+            if (value := getattr(configuration, name)) is not None
+        }
+        self._channel_configs[channel_number] = replace(current, **updates)
+
+    def get_channel_label(self, channel: int | str) -> str:
+        self._require_connected()
+        self._require_channel_configuration()
+        channel_number = normalize_channel(channel)
+        return self._channel_labels[channel_number]
+
+    def set_channel_label(self, channel: int | str, label: str) -> str:
+        self._require_connected()
+        self._require_channel_configuration()
+        channel_number = normalize_channel(channel)
+        clean_label = str(label)[:30]
+        self._channel_labels[channel_number] = clean_label
+        return clean_label
 
     def read_waveform(
         self,
@@ -275,6 +341,10 @@ class SimulatorBackend:
     def _require_acquisition_control(self) -> None:
         if self._faults.fail_acquisition_control:
             raise AcquisitionFailedError("Simulated acquisition control failure.")
+
+    def _require_channel_configuration(self) -> None:
+        if self._faults.fail_channel_configuration:
+            raise BackendError("Simulated channel configuration failure.")
 
     @property
     def timeout_ms(self) -> int:

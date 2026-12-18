@@ -25,6 +25,7 @@ from .errors import (
 )
 from .models import (
     BackendCapabilities,
+    ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
     WaveformPreamble,
@@ -181,6 +182,15 @@ class TektronixDriverBackend:
                     "force_trigger_event",
                 )
             ),
+            supports_channel_configuration=all(
+                callable(getattr(scope, name, None))
+                for name in (
+                    "get_channel_configuration",
+                    "configure_channel",
+                    "get_channel_label",
+                    "set_channel_label",
+                )
+            ),
             supports_decoded_bus_events=decoded_supported,
         )
 
@@ -240,6 +250,77 @@ class TektronixDriverBackend:
             action()
         except Exception as exc:
             raise self._translate(exc, default=AcquisitionFailedError) from exc
+
+    def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration:
+        scope = self._require_scope()
+        channel_number = normalize_channel(channel)
+        reader = getattr(scope, "get_channel_configuration", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_channel_configuration()."
+            )
+        try:
+            data = reader(channel_number)
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return _channel_configuration_from_driver(channel_number, data)
+
+    def configure_channel(self, configuration: ChannelConfiguration) -> None:
+        scope = self._require_scope()
+        channel_number = normalize_channel(configuration.channel)
+        try:
+            from dpo4000_utils import ChannelConfig
+        except ImportError as exc:
+            raise self._unavailable() from exc
+        writer = getattr(scope, "configure_channel", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose configure_channel()."
+            )
+        try:
+            driver_config = ChannelConfig(
+                channel=channel_number,
+                display=configuration.display,
+                scale=configuration.scale,
+                position=configuration.position,
+                offset=configuration.offset,
+                coupling=configuration.coupling,
+                bandwidth=configuration.bandwidth,
+                invert=configuration.invert,
+                probe_gain=configuration.probe_gain,
+            )
+            writer(driver_config)
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
+
+    def get_channel_label(self, channel: int | str) -> str:
+        scope = self._require_scope()
+        channel_number = normalize_channel(channel)
+        reader = getattr(scope, "get_channel_label", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_channel_label()."
+            )
+        try:
+            label = reader(channel_number)
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return str(label)
+
+    def set_channel_label(self, channel: int | str, label: str) -> str:
+        scope = self._require_scope()
+        channel_number = normalize_channel(channel)
+        writer = getattr(scope, "set_channel_label", None)
+        reader = getattr(scope, "get_channel_label", None)
+        if not callable(writer) or not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose channel label methods."
+            )
+        try:
+            writer(channel_number, str(label))
+            return str(reader(channel_number))
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
 
     def read_waveform(
         self,
@@ -347,6 +428,57 @@ def _waveform_trace_from_driver(data: Any) -> WaveformTrace:
         )
     except (AttributeError, TypeError, ValueError) as exc:
         raise DataDecodeError("Driver waveform data could not be converted.") from exc
+
+
+def _channel_configuration_from_driver(
+    channel: int,
+    data: Any,
+) -> ChannelConfiguration:
+    if not isinstance(data, dict):
+        raise DataDecodeError("Driver channel configuration must be a mapping.")
+    return ChannelConfiguration(
+        channel=channel,
+        display=_optional_bool(data.get("display")),
+        scale=_optional_float(data.get("scale")),
+        position=_optional_float(data.get("position")),
+        offset=_optional_float(data.get("offset")),
+        coupling=_optional_text(data.get("coupling")),
+        bandwidth=_optional_text(data.get("bandwidth")),
+        invert=_optional_bool(data.get("invert")),
+        probe_gain=_optional_float(data.get("probe_gain")),
+    )
+
+
+def _optional_bool(value: Any) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return None
+    text = str(value).strip().upper()
+    if text in {"1", "ON", "TRUE", "YES"}:
+        return True
+    if text in {"0", "OFF", "FALSE", "NO"}:
+        return False
+    return None
+
+
+def _optional_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def _optional_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
 
 
 __all__ = ["TektronixDriverBackend"]

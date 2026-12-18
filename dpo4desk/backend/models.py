@@ -42,6 +42,7 @@ class BackendCapabilities:
     supports_screen_capture: bool
     supports_waveform_read: bool
     supports_acquisition_control: bool
+    supports_channel_configuration: bool
     supports_decoded_bus_events: bool
 
 
@@ -50,6 +51,25 @@ class EthernetProtocol(str, Enum):
 
     VXI11 = "vxi11"
     SOCKET = "socket"
+
+
+@dataclass(frozen=True, slots=True)
+class ChannelConfiguration:
+    """GUI-facing channel configuration for one CH1..CH4 input.
+
+    Optional fields are ``None`` when an operation should skip that setting
+    during a write, or when a readback could not supply a valid value.
+    """
+
+    channel: int
+    display: bool | None = None
+    scale: float | None = None
+    position: float | None = None
+    offset: float | None = None
+    coupling: str | None = None
+    bandwidth: str | None = None
+    invert: bool | None = None
+    probe_gain: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

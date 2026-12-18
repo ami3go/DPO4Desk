@@ -222,3 +222,54 @@
   yet been migrated.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — channel labels and configuration slice
+
+- **Run ID:** 2026-12-18-channels-slice-04
+- **Date/time UTC:** 2026-12-18T04:26:52Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 channel configuration slice
+- **Status:** PARTIAL — labels and channel configuration pass locally; MATH
+  configuration and persistent-session parity remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — added `ChannelConfiguration` and
+  `supports_channel_configuration`.
+- `dpo4desk/backend/protocol.py` — added channel configuration and label
+  methods.
+- `dpo4desk/backend/simulator.py` — deterministic CH1..CH4 configuration and
+  labels, reset on connect and channel-configuration fault injection.
+- `dpo4desk/backend/driver.py` — maps public driver channel models and label
+  methods, including driver response conversion and capability detection.
+- `dpo4desk/ui/pages/channels.py` — CH1..CH4 labels plus display/scale/
+  position/offset/coupling/bandwidth/invert/probe-gain configuration.
+- `dpo4desk/ui/shell.py` — adds the Channels page to navigation and lifecycle.
+- `tests/test_ui_channels.py`, contract/adapter/simulator tests — label,
+  configuration, readback and fault coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `32 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `38 passed in 1.11s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- The channel readback conversion uses `None` for missing or unparseable
+  optional values instead of fabricating metadata.
+- The source MATH configuration sub-card is not yet migrated; the Channels
+  page explicitly remains partial in the feature inventory.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

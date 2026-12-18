@@ -17,6 +17,7 @@ from .errors import (
 )
 from .models import (
     BackendCapabilities,
+    ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
     WaveformPreamble,
@@ -32,6 +33,7 @@ __all__ = [
     "BackendStateError",
     "BackendTimeoutError",
     "BackendUnavailableError",
+    "ChannelConfiguration",
     "ConnectionFailedError",
     "DataDecodeError",
     "DriverUnavailableError",

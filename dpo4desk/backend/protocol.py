@@ -10,6 +10,7 @@ from typing import Protocol, runtime_checkable
 
 from .models import (
     BackendCapabilities,
+    ChannelConfiguration,
     EthernetProtocol,
     InstrumentIdentity,
     WaveformTrace,
@@ -65,6 +66,14 @@ class ScopeBackend(Protocol):
     def continuous_acquisition(self) -> None: ...
 
     def force_trigger(self) -> None: ...
+
+    def get_channel_configuration(self, channel: int | str) -> ChannelConfiguration: ...
+
+    def configure_channel(self, configuration: ChannelConfiguration) -> None: ...
+
+    def get_channel_label(self, channel: int | str) -> str: ...
+
+    def set_channel_label(self, channel: int | str, label: str) -> str: ...
 
     def read_waveform(
         self,

@@ -9,6 +9,7 @@ import pytest
 from dpo4desk.backend import (
     BackendCapabilities,
     BackendStateError,
+    ChannelConfiguration,
     InstrumentIdentity,
     InvalidConfigurationError,
     NotConnectedError,
@@ -61,6 +62,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.channels
     assert capabilities.supports_waveform_read
     assert capabilities.supports_acquisition_control
+    assert capabilities.supports_channel_configuration
 
     assert backend.acquisition_running() is False
     backend.run_acquisition()
@@ -74,6 +76,30 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert backend.acquisition_running() is True
     backend.stop_acquisition()
     backend.force_trigger()
+
+    channel = backend.get_channel_configuration(1)
+    assert isinstance(channel, ChannelConfiguration)
+    assert channel.channel == 1
+    assert channel.display is not None
+    assert channel.scale is not None
+    backend.configure_channel(
+        ChannelConfiguration(
+            channel=3,
+            display=False,
+            scale=0.5,
+            coupling="AC",
+            invert=True,
+        )
+    )
+    updated_channel = backend.get_channel_configuration(3)
+    assert updated_channel.display is False
+    assert updated_channel.scale == pytest.approx(0.5)
+    assert updated_channel.coupling == "AC"
+    assert updated_channel.invert is True
+    assert backend.set_channel_label(2, "Probe A") == "Probe A"
+    assert backend.get_channel_label(2) == "Probe A"
+    with pytest.raises(InvalidConfigurationError):
+        backend.get_channel_configuration(5)
 
     png = backend.capture_screen_png()
     assert png.startswith(PNG_SIGNATURE)

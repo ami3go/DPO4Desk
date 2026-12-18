@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import types
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, ClassVar
 
@@ -39,6 +40,19 @@ class DPOSettingsError(Exception):
 
 class DPOCleanupError(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class ChannelConfig:
+    channel: int
+    display: bool | None = None
+    scale: float | None = None
+    position: float | None = None
+    offset: float | None = None
+    coupling: str | None = None
+    bandwidth: str | None = None
+    invert: bool | None = None
+    probe_gain: float | None = None
 
 
 class FakePreamble:
@@ -95,12 +109,40 @@ class FakeScope:
         self.disconnect_calls = 0
         self.connected = False
         self.acquiring = False
+        self.channel_configs = {
+            channel: {
+                "display": "1",
+                "scale": "1.0",
+                "position": "0",
+                "offset": "0",
+                "coupling": "DC",
+                "bandwidth": "FULL",
+                "invert": "0",
+                "probe_gain": "1.0",
+            }
+            for channel in range(1, 5)
+        }
+        self.channel_labels = {channel: "" for channel in range(1, 5)}
         FakeScope.instances.append(self)
 
     def connect(self) -> None:
         self.connect_calls += 1
         self.connected = True
         self.acquiring = False
+        self.channel_configs = {
+            channel: {
+                "display": "1",
+                "scale": "1.0",
+                "position": "0",
+                "offset": "0",
+                "coupling": "DC",
+                "bandwidth": "FULL",
+                "invert": "0",
+                "probe_gain": "1.0",
+            }
+            for channel in range(1, 5)
+        }
+        self.channel_labels = {channel: "" for channel in range(1, 5)}
 
     def disconnect(self) -> None:
         self.disconnect_calls += 1
@@ -135,6 +177,35 @@ class FakeScope:
     def force_trigger_event(self) -> None:
         return None
 
+    def get_channel_configuration(self, channel: int | str) -> dict[str, str]:
+        return dict(self.channel_configs[int(channel)])
+
+    def configure_channel(self, config: ChannelConfig) -> None:
+        current = self.channel_configs[int(config.channel)]
+        for name in (
+            "display",
+            "scale",
+            "position",
+            "offset",
+            "coupling",
+            "bandwidth",
+            "invert",
+            "probe_gain",
+        ):
+            value = getattr(config, name)
+            if value is None:
+                continue
+            if name in {"display", "invert"}:
+                current[name] = "1" if value else "0"
+            else:
+                current[name] = str(value)
+
+    def get_channel_label(self, channel: int | str) -> str:
+        return self.channel_labels[int(channel)]
+
+    def set_channel_label(self, channel: int | str, label: str) -> None:
+        self.channel_labels[int(channel)] = str(label)[:30]
+
     def supports_decoded_bus_events(self) -> bool:
         return False
 
@@ -150,6 +221,7 @@ def _build_resource_socket(host: str, port: int | str = 4000) -> str:
 def make_fake_driver_module() -> types.ModuleType:
     module = types.ModuleType("dpo4000_utils")
     module.DPO4000Scope = FakeScope  # type: ignore[attr-defined]
+    module.ChannelConfig = ChannelConfig  # type: ignore[attr-defined]
     module.list_visa_resources = lambda: ("USB0::0x0699::0x0401::FAKE0001::INSTR",)  # type: ignore[attr-defined]
     module.build_tcpip_instr_resource = _build_resource_instr  # type: ignore[attr-defined]
     module.build_tcpip_socket_resource = _build_resource_socket  # type: ignore[attr-defined]

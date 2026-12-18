@@ -4,6 +4,7 @@ import pytest
 
 from dpo4desk.backend import (
     AcquisitionFailedError,
+    BackendError,
     ConnectionFailedError,
     DataDecodeError,
     NotConnectedError,
@@ -75,6 +76,14 @@ def test_simulator_empty_waveform_is_explicit() -> None:
             "fail_acquisition_control",
             AcquisitionFailedError,
             lambda backend: (backend.connect("SIM::RESOURCE::INSTR"), backend.run_acquisition()),
+        ),
+        (
+            "fail_channel_configuration",
+            BackendError,
+            lambda backend: (
+                backend.connect("SIM::RESOURCE::INSTR"),
+                backend.get_channel_configuration(1),
+            ),
         ),
     ],
 )
