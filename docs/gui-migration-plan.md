@@ -61,12 +61,14 @@ the driver package.
 - [x] Display intensity, persistence and screen-message settings.
 - [x] Screenshot/CSV output and scope-settings save/validated restore.
 - [ ] Factory-default setup restore (deferred pending safety review).
-- Automation and recipe workflows.
+- [x] A15 recipe workflow.
+- [x] A18 evidence-bundle workflow.
+- [ ] Automation workflows.
 - Logger, retention, recovery and report review.
 - [x] Measurement trend model and GUI page.
 - [x] A16 rules engine and A21 scientific export/import workflows ported.
 - [x] Scientific export page and acquisition-context metadata.
-- [ ] Evidence page.
+- [ ] Recipe and evidence GUI pages.
 - Preserve feature parity; no silent feature deletion.
 
 ### Stage 4 — Packaging and distribution
@@ -136,6 +138,8 @@ the driver package.
   lossless future export/evidence/logger work.
 - [x] The Export page captures enabled channels through `read_enabled_waveforms`
   and writes NPZ/DPOZ with optional acquisition-context metadata.
+- [x] The A15 recipe sequencer and A18 evidence-bundle workflow are ported into
+  `dpo4desk.workflows` with the pure model tests; their GUI pages remain pending.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

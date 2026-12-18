@@ -720,3 +720,52 @@
   writes the archive on the backend worker.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — recipe and evidence workflow port
+
+- **Run ID:** 2026-12-18-recipe-evidence-workflows-14
+- **Date/time UTC:** 2026-12-18T05:03:17Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A15/A18 workflow port
+- **Status:** PARTIAL — recipe and evidence workflows and pure-model tests pass
+  locally; their GUI pages and the remaining workflows remain.
+
+### Changes
+
+- `dpo4desk/workflows/recipe.py` — ported the A15 recipe model/sequencer and
+  switched config coercion to target models.
+- `dpo4desk/workflows/evidence.py` — ported A18 evidence bundles and retargeted
+  waveform checks to `WaveformTrace`.
+- `dpo4desk/workflows/__init__.py` — exports recipe/evidence APIs.
+- `tests/test_workflows_recipe_*.py`,
+  `tests/test_workflows_evidence_*.py` — ported model/workflow tests and the
+  recipe fixture; source-GUI-only test was omitted until the target page exists.
+- `tests/data/a15_recipe_minimal.json` — fixture copied for the ported tests.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `81 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `224 passed in 2.24s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Recipe config coercion now recognizes the target acquisition/channel/display/
+  math/measurement configuration models. Recipe steps referring to unmigrated
+  bus/reference/advanced-trigger operations will fail preflight until those
+  backend operations and target models exist.
+- The source evidence GUI-behavior test was not copied because it imports the
+  unmigrated composition Evidence page; it will return with that page slice.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

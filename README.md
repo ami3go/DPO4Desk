@@ -57,8 +57,8 @@ Implemented in the current scaffold:
 - Trend page with bounded multi-series measurement polling, backpressure,
   spike-preserving decimation, freeze/clear and optional CSV logging;
 - GUI-owned workflow package containing the trend model, the A16 rules engine,
-  A5 measurement logging, acquisition context and the A21 scientific
-  export/import implementation;
+  A5 measurement logging, acquisition context, the A15 recipe sequencer, the
+  A18 evidence bundle and the A21 scientific export/import implementation;
 - Export page for enabled-channel NPZ/DPOZ scientific export with optional
   acquisition context.
 
@@ -67,8 +67,8 @@ workflows can remain lossless.
 
 Not yet migrated:
 
-- automation, logger, recipe and evidence workflows/pages, live-view and log
-  pages;
+- automation/logger workflows and pages, recipe and evidence GUI pages,
+  live-view and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 
