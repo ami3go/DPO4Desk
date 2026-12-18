@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+
+from dpo4desk.backend import SimulatorBackend
+from dpo4desk.ui import MainWindow
+from dpo4desk.workflows.automation import AutomationState
+
+
+def test_automation_page_runs_once_and_controls_state(tmp_path, qtbot) -> None:
+    backend = SimulatorBackend()
+    window = MainWindow(
+        backend,
+        backend_name="simulator",
+        preferences_path=tmp_path / "preferences.json",
+        persist_preferences=False,
+    )
+    qtbot.addWidget(window)
+    window.show()
+    connection = window.connection_page
+    automation = window.automation_page
+
+    qtbot.waitUntil(lambda: connection.resource.count() > 0, timeout=3000)
+    qtbot.waitUntil(lambda: not connection._busy, timeout=3000)
+    assert window.navigation.item(11).text() == "Automation"
+    window.navigation.setCurrentRow(11)
+    qtbot.mouseClick(connection.connect_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: backend.connected, timeout=3000)
+    qtbot.waitUntil(lambda: not connection._busy, timeout=3000)
+
+    automation.output_folder.setText(str(tmp_path))
+    automation.prefix.setText("auto")
+    qtbot.mouseClick(automation.run_once_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: automation.last_capture_path is not None, timeout=5000)
+    qtbot.waitUntil(lambda: not automation.controller.busy, timeout=3000)
+    capture = automation.last_capture_path
+    assert capture is not None
+    assert capture.exists()
+    assert capture.suffix == ".png"
+
+    automation.interval_value.setValue(1.0)
+    automation.interval_unit.setCurrentText("seconds")
+    qtbot.mouseClick(automation.start_button, Qt.MouseButton.LeftButton)
+    assert automation.controller.state is AutomationState.RUNNING
+    qtbot.mouseClick(automation.pause_button, Qt.MouseButton.LeftButton)
+    assert automation.controller.state is AutomationState.PAUSED
+    qtbot.mouseClick(automation.pause_button, Qt.MouseButton.LeftButton)
+    assert automation.controller.state is AutomationState.RUNNING
+    qtbot.mouseClick(automation.stop_button, Qt.MouseButton.LeftButton)
+    assert automation.controller.state is AutomationState.IDLE
+
+    qtbot.mouseClick(connection.disconnect_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: not backend.connected, timeout=3000)
+    assert not automation.start_button.isEnabled()

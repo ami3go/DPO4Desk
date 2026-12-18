@@ -66,6 +66,9 @@ Implemented in the current scaffold:
   pause/resume/cancel controls;
 - Evidence page that captures screen PNG, waveforms and scope setup into a
   signed evidence bundle for the latest recipe result;
+- Automation page with periodic scope-image capture and run limits;
+- Logger page with waveform/measurement/mixed records, CSV/DPO4LOG output
+  formats and runtime counters;
 - packaged dark theme stylesheet applied by the composed shell.
 
 The waveform DTO preserves raw sample arrays so export/evidence/logger
@@ -73,7 +76,9 @@ workflows can remain lossless.
 
 Not yet migrated:
 
-- automation and logger GUI pages, live-view and log pages;
+- additional automation modes (triggered, burst, conditional, logging,
+  profiles, retention and reporting) and logger profile/retention/reporting UI;
+- live-view and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - hosted CI run evidence and physical HIL qualification.
 

@@ -58,7 +58,7 @@ class BackendRecipeTarget:
 
     def read_channel_waveform_data(self, channel: int | str, **kwargs: Any) -> Any:
         return self._backend.read_waveform(
-            channel,
+            _channel_argument(channel),
             points=kwargs.get("point_count"),
             encoding=kwargs.get("encoding"),
             sample_width=kwargs.get("sample_width"),
@@ -66,7 +66,7 @@ class BackendRecipeTarget:
 
     def read_waveform(self, request: Any) -> Any:
         return self._backend.read_waveform(
-            request.source,
+            _channel_argument(request.source),
             points=request.point_count,
             encoding=request.encoding,
             sample_width=request.sample_width,
@@ -119,6 +119,17 @@ class BackendRecipeTarget:
         if attribute is None:
             raise AttributeError(name)
         return attribute
+
+
+def _channel_argument(value: int | str) -> int | str:
+    if isinstance(value, str):
+        text = value.strip().upper()
+        text = text.removeprefix("CH")
+        try:
+            return int(text)
+        except ValueError:
+            return value
+    return value
 
 
 __all__ = ["BackendRecipeTarget"]

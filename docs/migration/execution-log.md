@@ -984,3 +984,57 @@
   not open a VISA resource or access physical hardware.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — Automation and Logger pages
+
+- **Run ID:** 2026-12-18-automation-logger-pages-19
+- **Date/time UTC:** 2026-12-18T05:25:04Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 composed Automation/Logger pages
+- **Status:** PARTIAL — periodic image automation and core logger sessions pass
+  locally; additional automation modes, logger profile/retention/reporting UI,
+  live view/log, persistent-session parity and hosted CI/HIL remain.
+
+### Changes
+
+- `dpo4desk/ui/pages/automation.py` — periodic image capture page with interval,
+  output folder/prefix, run-once/start/pause/resume/stop, run limits and
+  controller statistics.
+- `dpo4desk/ui/pages/logger.py` — waveform/measurement/mixed logger page with
+  source selection, interval, point count, destination/output formats,
+  start/pause/resume/stop and runtime counters.
+- `dpo4desk/ui/shell.py` — adds Automation and Logger pages, connection-state
+  wiring and shutdown.
+- `dpo4desk/workflows/recipe_target.py` — normalizes `CH1`-style waveform
+  sources before calling the backend waveform-read contract.
+- `tests/test_ui_automation.py`, `tests/test_ui_logger.py` — page integration,
+  run-once, pause/resume/stop, output-file and disconnect coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `158 files already formatted`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `350 passed in 3.31s`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited.
+
+### Notes
+
+- The Automation page currently exposes the periodic-image A1 workflow with A8
+  run limits; triggered/burst/conditional/logging/profiles/retention/reporting
+  panels remain pending.
+- The Logger page uses the ported producer and output-session workflows. BUS
+  mode is not exposed because the backend has no decoded-BUS contract.
+- The logger integration exposed and fixed a facade bug where `CH1` sources were
+  passed to the backend's numeric channel contract.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
