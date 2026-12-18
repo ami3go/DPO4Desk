@@ -32,11 +32,13 @@ the driver package.
 - [ ] Verify package installation and tests on hosted CI.
 
 ### Stage 1 — Extract UI shell and shared GUI-only utilities
-- Move GUI preferences and output-path configuration.
-- Move the PySide6 theme, startup diagnostics and top-level composition shell.
-- Move page layout, navigation and common presentation services.
-- Replace legacy package names and window titles with DPO4Desk branding.
-- Add Qt offscreen smoke tests.
+- [x] Move GUI preferences and output-path configuration.
+- [ ] Move the PySide6 theme, startup diagnostics and top-level composition shell.
+  (Initial composition shell exists; theme and startup diagnostics remain.)
+- [ ] Move page layout, navigation and common presentation services.
+  (Initial page navigation exists; remaining presentation services remain.)
+- [x] Replace legacy package names and window titles with DPO4Desk branding.
+- [x] Add Qt offscreen smoke tests.
 
 ### Stage 2 — Extract connection and acquisition vertical slice
 - [x] Implement a fake backend with deterministic identity, image and waveform data.
@@ -99,6 +101,8 @@ the driver package.
   boundary test pass locally.
 - [x] The initial composition shell and a backend-backed Connection page are
   implemented. Remaining pages are explicit placeholders.
+- [x] DPO4Desk preferences and output-path helpers are ported, and the connection
+  page applies/persists connection preferences through the new namespace.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

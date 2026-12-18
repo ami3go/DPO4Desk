@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
@@ -14,6 +16,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..backend import ScopeBackend
+from ..preferences import GuiPreferences, load_preferences
+from ..preferences import save_preferences as save_gui_preferences
 from .pages import ConnectionPage
 from .workers import BackendTaskRunner
 
@@ -42,11 +46,19 @@ class MainWindow(QMainWindow):
         backend: ScopeBackend,
         *,
         backend_name: str = "backend",
+        preferences: GuiPreferences | None = None,
+        preferences_path: str | Path | None = None,
+        persist_preferences: bool = True,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.backend = backend
         self.runner = BackendTaskRunner(self)
+        self.preferences = (
+            preferences if preferences is not None else load_preferences(preferences_path)
+        )
+        self._preferences_path = Path(preferences_path) if preferences_path is not None else None
+        self._persist_preferences = persist_preferences
         self.setWindowTitle("DPO4Desk")
         self.resize(1100, 700)
 
@@ -61,7 +73,7 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.stack.setObjectName("pageStack")
 
-        self.connection_page = ConnectionPage(self.backend, self.runner)
+        self.connection_page = ConnectionPage(self.backend, self.runner, self.preferences)
         self._add_page("Connection", self.connection_page)
         for title in _PENDING_PAGES:
             placeholder = QLabel(f"{title}\n\nNot yet migrated to the composed GUI.")
@@ -90,6 +102,17 @@ class MainWindow(QMainWindow):
         else:
             self.statusBar().showMessage("Ready. DPO4Desk (disconnected).")
 
+    def persist_preferences(self) -> Path | None:
+        """Collect visible preferences and write them through the saved path."""
+        self.connection_page.collect_preferences(self.preferences)
+        try:
+            return save_gui_preferences(self.preferences, self._preferences_path)
+        except OSError:
+            return None
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        if self._persist_preferences:
+            self.persist_preferences()
+        self.connection_page.shutdown()
         self.runner.shutdown(2000)
         super().closeEvent(event)

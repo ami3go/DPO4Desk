@@ -23,6 +23,7 @@ from ...backend import (
     InstrumentIdentity,
     ScopeBackend,
 )
+from ...preferences import GuiPreferences
 from ..workers import BackendTaskRunner
 
 
@@ -36,6 +37,7 @@ class ConnectionPage(QWidget):
         self,
         backend: ScopeBackend,
         runner: BackendTaskRunner,
+        preferences: GuiPreferences | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -43,8 +45,41 @@ class ConnectionPage(QWidget):
         self.runner = runner
         self._busy = False
         self._build_ui()
+        if preferences is not None:
+            self.apply_preferences(preferences)
         self._update_controls()
-        QTimer.singleShot(0, self.refresh_resources)
+        self._initial_refresh_timer = QTimer(self)
+        self._initial_refresh_timer.setSingleShot(True)
+        self._initial_refresh_timer.timeout.connect(self.refresh_resources)
+        self._initial_refresh_timer.start(0)
+
+    def apply_preferences(self, preferences: GuiPreferences) -> None:
+        """Populate connection controls from persisted GUI preferences."""
+        try:
+            timeout = int(preferences.timeout_ms)
+        except (TypeError, ValueError):
+            timeout = self.timeout.value()
+        self.timeout.setValue(max(self.timeout.minimum(), min(self.timeout.maximum(), timeout)))
+        self.eth_host.setText(preferences.ethernet_host)
+        try:
+            port = int(preferences.ethernet_port)
+        except (TypeError, ValueError):
+            port = self.eth_port.value()
+        self.eth_port.setValue(max(self.eth_port.minimum(), min(self.eth_port.maximum(), port)))
+        index = self.eth_protocol.findText(preferences.ethernet_protocol)
+        if index >= 0:
+            self.eth_protocol.setCurrentIndex(index)
+        resource = preferences.visa_resource.strip()
+        if resource:
+            self.resource.setEditText(resource)
+
+    def collect_preferences(self, preferences: GuiPreferences) -> None:
+        """Copy the page's connection choices back into persisted preferences."""
+        preferences.visa_resource = self.resource.currentText().strip()
+        preferences.timeout_ms = str(self.timeout.value())
+        preferences.ethernet_host = self.eth_host.text().strip()
+        preferences.ethernet_port = str(self.eth_port.value())
+        preferences.ethernet_protocol = self.eth_protocol.currentText()
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
@@ -246,6 +281,10 @@ class ConnectionPage(QWidget):
         except Exception as exc:  # noqa: BLE001 - runner may already be shut down.
             self._set_busy(False)
             self._set_status(str(exc), error=True)
+
+    def shutdown(self) -> None:
+        """Stop scheduled refresh work before the owning window closes."""
+        self._initial_refresh_timer.stop()
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy

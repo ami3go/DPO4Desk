@@ -119,3 +119,50 @@
    for retained connections, cancellation and reconnect.
 4. Add the real-driver-extra CI job and verify the pinned driver import.
 5. Continue the remaining feature slices from the inventory.
+
+## 2026-12-18 — preferences, output configuration and connection UI integration
+
+- **Run ID:** 2026-12-18-preferences-slice-02
+- **Date/time UTC:** 2026-12-18T04:18:33Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 1 shared GUI utilities and Stage 2 connection polish
+- **Status:** PARTIAL — local checks pass; remaining pages and persistence edge
+  cases remain.
+
+### Changes
+
+- `dpo4desk/config.py` — ported framework-neutral filename/output-path helpers.
+- `dpo4desk/preferences.py` — ported `GuiPreferences` under the DPO4Desk
+  namespace; added read-only legacy migration from `DPO4000Utils`, atomic save,
+  empty default VISA resource, and platform directory handling.
+- `dpo4desk/ui/pages/connection.py` — applies persisted timeout/resource/
+  Ethernet values and collects them for saving.
+- `dpo4desk/ui/shell.py` — loads preferences, persists them on close and owns
+  the bounded preference-save failure path.
+- `tests/test_config.py`, `tests/test_preferences.py`,
+  `tests/test_ui_connection.py` — ported output/preference behavior tests,
+  legacy migration tests and GUI preference round-trip checks.
+
+### Commands and results
+
+- `.venv/bin/ruff format dpo4desk tests`
+  - exit code: 0
+  - result: 26 files left unchanged.
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `34 passed in 0.92s`
+
+### Notes
+
+- The default VISA resource is now empty rather than the historical hard-coded
+  serial resource. Existing legacy preferences still preserve the old value
+  when migrated.
+- The new preference file is written under `DPO4Desk`; the `DPO4000Utils` file
+  is read only and is never modified or deleted by this migration.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

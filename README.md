@@ -35,15 +35,17 @@ Implemented in the current scaffold:
 - real adapter with lazy driver imports, error mapping and lifecycle cleanup;
 - contract tests run against both the simulator and a mocked driver;
 - AST-based import-boundary test;
+- DPO4Desk-scoped preferences with read-only migration from the previous
+  DPO4000Utils file and framework-neutral output-path helpers;
 - initial composed GUI shell with a backend-backed Connection page
   (resource listing, Ethernet resource building, connect/disconnect, identity,
-  capabilities and screen capture preview).
+  capabilities, preferences and screen capture preview).
 
 Not yet migrated:
 
 - channels, acquisition, trigger, measurement, automation, logger, recipe,
   evidence, trend, export, live-view, display and log pages;
-- the full persistent-session worker and GUI preference migration;
+- the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 
 `REBUILD` entries in

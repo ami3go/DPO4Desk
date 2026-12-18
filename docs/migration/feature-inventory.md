@@ -51,10 +51,10 @@ dpo4desk/
 ## GUI source-file inventory
 
 | Source file | LOC | Driver imports | Target | Disposition | State | Notes |
-|---|---:|---:|---|---|---|
+|---|---:|---:|---|---|---|---|
 | `dpo4000_utils/gui/__init__.py` | 5 | 0 | `dpo4desk/__init__.py` | ADAPT | not started | Package doc/version only; do not copy GUI symbols. |
-| `dpo4000_utils/gui/config.py` | 61 | 0 | `dpo4desk/config.py` | PORT | not started | Framework-neutral output naming; no driver dependency. |
-| `dpo4000_utils/gui/preferences.py` | 133 | 0 | `dpo4desk/preferences.py` | ADAPT | not started | Move to DPO4Desk settings namespace; provide migration from the existing DPO4000Utils file. |
+| `dpo4000_utils/gui/config.py` | 61 | 0 | `dpo4desk/config.py` | PORT | migrated | Framework-neutral output naming; no driver dependency. |
+| `dpo4000_utils/gui/preferences.py` | 133 | 0 | `dpo4desk/preferences.py` | ADAPT | migrated | DPO4Desk namespace with read-only migration from the existing DPO4000Utils file. |
 | `dpo4000_utils/gui_qt/__init__.py` | 13 | 0 | `dpo4desk/ui/__init__.py` | ADAPT | not started | Replace lazy `QtScopeWindow` export with the new shell. |
 | `dpo4000_utils/gui_qt/acquisition_window.py` | 368 | 1 | `dpo4desk/ui/pages/acquisition.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/api_window.py` | 359 | 1 | `dpo4desk/ui/pages/connection.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
