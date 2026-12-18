@@ -710,9 +710,15 @@ class SimulatorBackend:
         channel: int | str,
         *,
         points: int | None = None,
+        encoding: str | None = None,
+        sample_width: int | None = None,
     ) -> WaveformTrace:
         self._require_connected()
         channel_number = normalize_channel(channel)
+        requested_encoding = str(encoding or "RIBINARY").strip().upper() or "RIBINARY"
+        width = 2 if sample_width is None else int(sample_width)
+        if width not in (1, 2):
+            raise InvalidConfigurationError("Waveform sample width must be 1 or 2 bytes.")
         if self._faults.fail_waveform:
             raise AcquisitionFailedError("Simulated waveform acquisition failure.")
         if self._faults.malformed_waveform:
@@ -735,8 +741,8 @@ class SimulatorBackend:
                 ),
             )
         preamble = WaveformPreamble(
-            byte_width=2,
-            encoding="RIBINARY",
+            byte_width=width,
+            encoding=requested_encoding,
             binary_format="RI",
             byte_order="LSBFirst",
             record_point_count=len(samples),
@@ -755,7 +761,7 @@ class SimulatorBackend:
             label=f"Simulated CH{channel_number}",
             start_index=1,
             stop_index=max(len(samples), 0),
-            requested_encoding="RIBINARY",
+            requested_encoding=requested_encoding,
             preamble=preamble,
             samples=samples,
             acquired_at=_SIMULATED_ACQUIRED_AT,
@@ -765,10 +771,17 @@ class SimulatorBackend:
         self,
         *,
         points: int | None = None,
+        encoding: str | None = None,
+        sample_width: int | None = None,
     ) -> tuple[WaveformTrace, ...]:
         self._require_connected()
         return tuple(
-            self.read_waveform(channel, points=points)
+            self.read_waveform(
+                channel,
+                points=points,
+                encoding=encoding,
+                sample_width=sample_width,
+            )
             for channel in range(1, 5)
             if self._channel_configs[channel].display
         )

@@ -157,10 +157,14 @@ class ScopeBackend(Protocol):
         channel: int | str,
         *,
         points: int | None = None,
+        encoding: str | None = None,
+        sample_width: int | None = None,
     ) -> WaveformTrace: ...
 
     def read_enabled_waveforms(
         self,
         *,
         points: int | None = None,
+        encoding: str | None = None,
+        sample_width: int | None = None,
     ) -> tuple[WaveformTrace, ...]: ...

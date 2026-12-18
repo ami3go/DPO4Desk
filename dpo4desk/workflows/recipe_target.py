@@ -38,6 +38,9 @@ class BackendRecipeTarget:
     def read_measurement_value(self, slot: int | str) -> str:
         return self._backend.read_measurement(slot).raw_value
 
+    def get_acquisition_state(self) -> bool:
+        return self._backend.acquisition_running()
+
     def read_measurement_unit(self, slot: int | str) -> str | None:
         return self._backend.read_measurement(slot).unit
 
@@ -54,10 +57,27 @@ class BackendRecipeTarget:
         return str(self._backend.save_waveforms_csv(path))
 
     def read_channel_waveform_data(self, channel: int | str, **kwargs: Any) -> Any:
-        return self._backend.read_waveform(channel, points=kwargs.get("point_count"))
+        return self._backend.read_waveform(
+            channel,
+            points=kwargs.get("point_count"),
+            encoding=kwargs.get("encoding"),
+            sample_width=kwargs.get("sample_width"),
+        )
+
+    def read_waveform(self, request: Any) -> Any:
+        return self._backend.read_waveform(
+            request.source,
+            points=request.point_count,
+            encoding=request.encoding,
+            sample_width=request.sample_width,
+        )
 
     def read_enabled_waveforms(self, **kwargs: Any) -> dict[str, Any]:
-        traces = self._backend.read_enabled_waveforms(points=kwargs.get("point_count"))
+        traces = self._backend.read_enabled_waveforms(
+            points=kwargs.get("point_count"),
+            encoding=kwargs.get("encoding"),
+            sample_width=kwargs.get("sample_width"),
+        )
         return {trace.source: trace for trace in traces}
 
     def force_trigger_event(self) -> None:

@@ -868,3 +868,58 @@
   has no raw SCPI/VISA access.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — automation and logger workflow ports
+
+- **Run ID:** 2026-12-18-automation-logger-workflows-17
+- **Date/time UTC:** 2026-12-18T05:17:00Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 A1–A12/L1–L14 workflow port
+- **Status:** PARTIAL — automation/logger model and format workflows pass locally;
+  composed automation/logger pages, live view/log, persistent-session parity
+  and packaging/CI remain.
+
+### Changes
+
+- `dpo4desk/workflows/automation/` — ported A1–A12 artifact, bundle, burst,
+  conditional, limits, periodic, profile, recovery, reporting, retention,
+  triggered and waveform-logging modules.
+- `dpo4desk/workflows/logger/` — ported L1–L14 buffering, CSV/BUS streams,
+  dpo4log, health, profiles, producer, reporting, retention, rotation, output
+  and sync modules.
+- `dpo4desk/workflows/compat.py` — target transport-error and measurement-slot
+  compatibility helpers.
+- `dpo4desk/workflows/waveform_utils.py` — waveform request/source/encoding/
+  width normalization helpers.
+- `dpo4desk/workflows/recipe_target.py` — facade additions for backend
+  acquisition state, waveform-request reads and encoding/sample-width reads.
+- `dpo4desk/backend/{protocol,simulator,driver}.py` — optional encoding and
+  sample-width waveform read parameters.
+- Ported automation/logger model tests; source-GUI-only contract tests were
+  omitted until the target pages exist.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `153 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `347 passed in 2.87s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Automation and logger GUI widgets/review windows are still pending; the ported
+  workflows are not yet wired to navigation.
+- Source GUI contract tests were not copied because they inspect unmigrated
+  source-window files; they will return with the corresponding page slices.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

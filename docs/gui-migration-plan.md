@@ -63,8 +63,9 @@ the driver package.
 - [ ] Factory-default setup restore (deferred pending safety review).
 - [x] A15 recipe workflow.
 - [x] A18 evidence-bundle workflow.
-- [ ] Automation workflows.
-- Logger, retention, recovery and report review.
+- [x] Automation workflows.
+- [x] Logger, retention, recovery and report workflows.
+- [ ] Automation and logger GUI pages.
 - [x] Measurement trend model and GUI page.
 - [x] A16 rules engine and A21 scientific export/import workflows ported.
 - [x] Scientific export page and acquisition-context metadata.
@@ -145,6 +146,8 @@ the driver package.
   step progress and supports pause/resume/cancel.
 - [x] The Evidence page captures screen/waveform/setup evidence for the latest
   recipe result through the ported A18 bundle workflow.
+- [x] The A1–A12 automation and L1–L14 logger workflows are ported with their
+  model/format tests; their composed GUI pages remain pending.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

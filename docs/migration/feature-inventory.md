@@ -130,8 +130,8 @@ dpo4desk/
 
 | Driver module | LOC | Current GUI use | Disposition |
 |---|---:|---|---|
-| `automation/` | 2649 | A1–A12 orchestration; imported by many GUI windows | IN PROGRESS: `measurement_logging.py` ported to `dpo4desk/workflows/measurement_logging.py`; remaining modes port to `dpo4desk/workflows/automation/` and refactor scope parameters to backend services. |
-| `logger/` | 2931 | L1–L14 logging, buffering, retention, health, reports | PORT to `dpo4desk/workflows/logger/`; refactor producer/output calls to backend. |
+| `automation/` | 2649 | A1–A12 orchestration; imported by many GUI windows | PORTED to `dpo4desk/workflows/automation/`; automation GUI page remains pending. |
+| `logger/` | 2931 | L1–L14 logging, buffering, retention, health, reports | PORTED to `dpo4desk/workflows/logger/`; logger GUI page remains pending. |
 | `recipe.py` | 1040 | A15 recipe model and sequencer | PORTED to `dpo4desk/workflows/recipe.py`; GUI page pending. |
 | `rules.py` | 547 | A16 rule engine | PORTED to `dpo4desk/workflows/rules.py` (pure rules engine). |
 | `evidence.py` | 802 | A18 evidence bundles | PORTED to `dpo4desk/workflows/evidence.py`; GUI page pending. |

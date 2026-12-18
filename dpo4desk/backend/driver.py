@@ -837,6 +837,8 @@ class TektronixDriverBackend:
         channel: int | str,
         *,
         points: int | None = None,
+        encoding: str | None = None,
+        sample_width: int | None = None,
     ) -> WaveformTrace:
         scope = self._require_scope()
         channel_number = normalize_channel(channel)
@@ -846,7 +848,7 @@ class TektronixDriverBackend:
             raise UnsupportedCapabilityError(
                 "The installed driver version does not expose read_channel_waveform_data()."
             )
-        kwargs = {} if count is None else {"point_count": count}
+        kwargs = _waveform_read_kwargs(count, encoding, sample_width)
         try:
             data = reader(channel_number, **kwargs)
         except Exception as exc:
@@ -857,6 +859,8 @@ class TektronixDriverBackend:
         self,
         *,
         points: int | None = None,
+        encoding: str | None = None,
+        sample_width: int | None = None,
     ) -> tuple[WaveformTrace, ...]:
         scope = self._require_scope()
         count = validate_point_count(points)
@@ -865,7 +869,7 @@ class TektronixDriverBackend:
             raise UnsupportedCapabilityError(
                 "The installed driver version does not expose read_enabled_waveforms()."
             )
-        kwargs = {} if count is None else {"point_count": count}
+        kwargs = _waveform_read_kwargs(count, encoding, sample_width)
         try:
             data = reader(**kwargs)
         except Exception as exc:
@@ -994,6 +998,27 @@ def _has_setup_readback() -> bool:
         except ImportError:
             return False
     return callable(read_scope_setup_string)
+
+
+def _waveform_read_kwargs(
+    points: int | None,
+    encoding: str | None,
+    sample_width: int | None,
+) -> dict[str, object]:
+    kwargs: dict[str, object] = {}
+    if points is not None:
+        kwargs["point_count"] = points
+    if encoding is not None:
+        kwargs["encoding"] = str(encoding)
+    if sample_width is not None:
+        try:
+            width = int(sample_width)
+        except (TypeError, ValueError) as exc:
+            raise InvalidConfigurationError("Waveform sample width must be 1 or 2 bytes.") from exc
+        if width not in (1, 2):
+            raise InvalidConfigurationError("Waveform sample width must be 1 or 2 bytes.")
+        kwargs["sample_width"] = width
+    return kwargs
 
 
 def _path_argument(value: str | Path, label: str) -> Path:
