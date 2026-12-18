@@ -1136,3 +1136,41 @@
 - Disconnect handling remains page-specific and is covered by the page tests.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — post-migration wheel and driver-extra re-verification
+
+- **Run ID:** 2026-12-18-post-migration-packaging-22
+- **Date/time UTC:** 2026-12-18T05:33:00Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Packaging re-verification after all page/workflow slices
+- **Status:** PASS for local wheel and driver-extra checks; hosted CI and physical
+  HIL remain unverified.
+
+### Commands and results
+
+- `.venv/bin/python -m build --wheel --outdir /tmp/dpo4desk-dist2`
+  - exit code: 0
+  - result: built `dpo4desk-0.1.0-py3-none-any.whl` with 83 files; required
+    theme, page, live-stream, automation, logger and worker modules all present.
+- Clean wheel venv:
+  - installed the rebuilt wheel into `/tmp/dpo4desk-wheel-venv2`;
+  - offscreen simulator smoke exited 0.
+- Driver-extra venv:
+  - refreshed editable `.[driver,dev]` install from the pinned driver commit;
+  - `QT_QPA_PLATFORM=offscreen ... -m pytest -q` passed 358 tests;
+  - offscreen simulator smoke exited 0.
+- `.venv` final checks:
+  - `ruff check dpo4desk tests` — `All checks passed!`
+  - `ruff format --check dpo4desk tests` — `166 files already formatted`
+  - `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` — `358 passed`
+  - offscreen simulator smoke — exit 0.
+
+### Notes
+
+- The packaging checks were local; no hosted CI run is claimed.
+- The driver-extra environment installed the driver but did not connect to a
+  VISA resource.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
