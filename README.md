@@ -93,7 +93,9 @@ Not yet migrated:
 mean the historical inheritance window is not copied; its behavior must be
 covered by tests in the new composition UI. See the
 [`ADR`](docs/migration/decisions/0001-gui-extraction-boundaries.md) for the
-ownership and legacy-chain decisions.
+ownership and legacy-chain decisions, and the
+[`migration report`](docs/migration/final-report.md) for the final verification
+evidence and remaining follow-ups.
 
 ## Development
 

@@ -1256,3 +1256,51 @@
   adapter; it does not open a VISA resource or connect to hardware.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — final migration audit
+
+- **Run ID:** 2026-12-18-final-audit-25
+- **Date/time UTC:** 2026-12-18T05:39:00Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Final separation audit and report
+- **Status:** Separation boundary and composed GUI/workflow migration verified
+  offline; advanced legacy UI panels, hosted CI evidence and physical HIL
+  remain as documented follow-ups.
+
+### Changes
+
+- `tests/test_ui_shell.py` — asserts the complete page order and absence of
+  placeholder labels.
+- `docs/migration/final-report.md` — final scope, migrated layers, verification
+  evidence and remaining follow-ups.
+- `README.md` — links the final migration report.
+
+### Commands and results
+
+- Main environment:
+  - `ruff check dpo4desk tests` — `All checks passed!`
+  - `ruff format --check dpo4desk tests` — `168 files already formatted`.
+  - `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q` —
+    `359 passed, 1 skipped` (optional driver absent).
+  - offscreen simulator smoke — exit 0.
+- Driver-extra environment:
+  - full suite — `361 passed`;
+  - real-driver API compatibility test — passed;
+  - offscreen simulator smoke — exit 0.
+- Wheel:
+  - rebuilt `dpo4desk-0.1.0-py3-none-any.whl` with 83 files;
+  - all required theme, page, workflow and worker modules present;
+  - clean wheel environment install and simulator smoke exited 0.
+
+### Notes
+
+- Separation boundary, imported driver confinement, typed backend contract,
+  simulator, real adapter, composed pages, ported workflows, packaging and
+  offline CI configuration are verified.
+- Remaining work is explicitly listed in
+  `docs/migration/final-report.md`; it is additional automation/logger UI parity
+  and external hosted/HIL evidence, not a driver-boundary violation.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
