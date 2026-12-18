@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from array import array
 from pathlib import Path
 
 import pytest
@@ -239,8 +240,12 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert trace.preamble.record_point_count == 32
     assert trace.start_index == 1
     assert trace.stop_index == 32
+    assert isinstance(trace.samples, array)
+    assert trace.samples.typecode in {"b", "B", "h", "H", "d"}
     assert math.isfinite(trace.voltage_at(0))
     assert trace.time_at(0) == pytest.approx(trace.preamble.x_zero)
+    assert len(trace.time_values()) == trace.sample_count
+    assert len(trace.voltage_values()) == trace.sample_count
 
     with pytest.raises(InvalidConfigurationError):
         backend.read_waveform(5)

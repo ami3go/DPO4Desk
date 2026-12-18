@@ -7,7 +7,8 @@ semantics.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from array import array
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -207,7 +208,7 @@ class WaveformTrace:
     stop_index: int
     requested_encoding: str
     preamble: WaveformPreamble
-    samples: Sequence[float]
+    samples: array
     acquired_at: datetime
 
     @property
@@ -247,3 +248,9 @@ class WaveformTrace:
             yield (
                 (raw - self.preamble.y_offset) * self.preamble.y_multiplier + self.preamble.y_zero
             )
+
+    def time_values(self) -> array:
+        return array("d", self.iter_times())
+
+    def voltage_values(self) -> array:
+        return array("d", self.iter_voltages())

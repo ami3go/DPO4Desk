@@ -11,6 +11,7 @@ import json
 import math
 import struct
 import zlib
+from array import array
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -705,15 +706,18 @@ class SimulatorBackend:
         if count is None:
             count = _DEFAULT_POINTS
         if self._faults.empty_waveform:
-            samples: tuple[float, ...] = ()
+            samples = array("d")
         else:
             amplitude = 50.0 + 5.0 * channel_number
-            samples = tuple(
-                round(
-                    amplitude * math.sin(2.0 * math.pi * index / max(count, 1)) + 100.0,
-                    6,
-                )
-                for index in range(count)
+            samples = array(
+                "d",
+                (
+                    round(
+                        amplitude * math.sin(2.0 * math.pi * index / max(count, 1)) + 100.0,
+                        6,
+                    )
+                    for index in range(count)
+                ),
             )
         preamble = WaveformPreamble(
             byte_width=2,

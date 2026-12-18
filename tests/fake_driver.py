@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import types
+from array import array
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -127,7 +128,7 @@ class FakeWaveform:
         preamble = FakePreamble()
         preamble.record_point_count = points
         self.preamble = preamble
-        self.samples = tuple(float(index % 10) for index in range(points))
+        self.samples = array("h", (index % 10 for index in range(points)))
         self.acquired_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 

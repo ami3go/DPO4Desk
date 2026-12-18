@@ -88,7 +88,7 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/composition/pages/evidence.py` | 292 | 4 | `dpo4desk/ui/pages/evidence.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/live_waveform.py` | 608 | 2 | `dpo4desk/ui/pages/live_waveform.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/recipe.py` | 523 | 2 | `dpo4desk/ui/pages/recipe.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
-| `dpo4000_utils/gui_qt/composition/pages/scientific_export.py` | 185 | 2 | `dpo4desk/ui/pages/scientific_export.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
+| `dpo4000_utils/gui_qt/composition/pages/scientific_export.py` | 185 | 2 | `dpo4desk/ui/pages/scientific_export.py` | ADAPT | workflow ported; GUI page not yet started | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/trend.py` | 508 | 2 | `dpo4desk/ui/pages/trend.py` | ADAPT | migrated — backend-driven trend page exists | Composition page; replaced driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/pages/trigger.py` | 527 | 1 | `dpo4desk/ui/pages/trigger.py` | ADAPT | not started | Composition page; replace driver imports with backend services/models. |
 | `dpo4000_utils/gui_qt/composition/services.py` | 307 | 1 | `dpo4desk/ui/controllers.py` | ADAPT | not started | Keep explicit controllers; replace surface delegates with backend/service dependencies. |
@@ -133,10 +133,10 @@ dpo4desk/
 | `automation/` | 2649 | A1–A12 orchestration; imported by many GUI windows | IN PROGRESS: `measurement_logging.py` ported to `dpo4desk/workflows/measurement_logging.py`; remaining modes port to `dpo4desk/workflows/automation/` and refactor scope parameters to backend services. |
 | `logger/` | 2931 | L1–L14 logging, buffering, retention, health, reports | PORT to `dpo4desk/workflows/logger/`; refactor producer/output calls to backend. |
 | `recipe.py` | 1040 | A15 recipe model and sequencer | PORT to `dpo4desk/workflows/recipe.py`. |
-| `rules.py` | 547 | A16 rule engine | PORT to `dpo4desk/workflows/rules.py`. |
+| `rules.py` | 547 | A16 rule engine | PORTED to `dpo4desk/workflows/rules.py` (pure rules engine). |
 | `evidence.py` | 802 | A18 evidence bundles | PORT to `dpo4desk/workflows/evidence.py`. |
 | `trend.py` | 290 | A20 measurement trend model | PORTED to `dpo4desk/workflows/trend.py` (pure model) and used by the migrated Trend page. |
-| `scientific_export.py` | 737 | A21 scientific export/import | PORT to `dpo4desk/workflows/scientific_export.py`. |
+| `scientific_export.py` | 737 | A21 scientific export/import | PORTED to `dpo4desk/workflows/scientific_export.py`; GUI page pending. |
 | `live_stream.py` | 557 | A22 live waveform scheduling | PORT to `dpo4desk/workflows/live_stream.py`; backend supplies data. |
 | `acquisition_context.py` | 112 | A21/evidence export context | PORT to `dpo4desk/workflows/acquisition_context.py`; use backend readbacks. |
 | `baseline_capture.py`, `baseline_compare.py` | 715 | Baseline/regression workflows; inspect reachability | INSPECT, then port if the composed GUI exposes these operations. |

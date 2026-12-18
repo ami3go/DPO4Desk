@@ -7,6 +7,7 @@ never returns the underlying PyVISA resource or concrete driver instance.
 
 from __future__ import annotations
 
+from array import array
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -892,6 +893,11 @@ def _waveform_trace_from_driver(data: Any) -> WaveformTrace:
         acquired_at = data.acquired_at
         if not isinstance(acquired_at, datetime):
             raise TypeError("acquired_at must be a datetime")
+        source_samples = data.samples
+        if isinstance(source_samples, array):
+            converted_samples = array(source_samples.typecode, source_samples)
+        else:
+            converted_samples = array("d", (float(sample) for sample in source_samples))
         return WaveformTrace(
             source=str(data.source),
             label=str(data.label),
@@ -899,7 +905,7 @@ def _waveform_trace_from_driver(data: Any) -> WaveformTrace:
             stop_index=int(data.stop_index),
             requested_encoding=str(data.requested_encoding),
             preamble=converted_preamble,
-            samples=tuple(float(sample) for sample in data.samples),
+            samples=converted_samples,
             acquired_at=acquired_at,
         )
     except (AttributeError, TypeError, ValueError) as exc:

@@ -64,6 +64,7 @@ the driver package.
 - Automation and recipe workflows.
 - Logger, retention, recovery and report review.
 - [x] Measurement trend model and GUI page.
+- [x] A16 rules engine and A21 scientific export/import workflows ported.
 - [ ] Scientific export and evidence pages.
 - Preserve feature parity; no silent feature deletion.
 
@@ -129,6 +130,9 @@ the driver package.
 - [x] The A20 trend model and measurement-logging helper are ported into the
   GUI-owned `dpo4desk.workflows` package, and the Trend page uses the backend
   contract without direct driver imports.
+- [x] The A16 rules engine and A21 scientific export/import workflow are ported
+  into `dpo4desk.workflows`; the waveform DTO now preserves raw sample arrays for
+  lossless future export/evidence/logger work.
 - [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,

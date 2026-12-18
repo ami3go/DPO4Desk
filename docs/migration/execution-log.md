@@ -621,3 +621,53 @@
   backend deliberately leaves units unset until that readback is qualified.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — rules and scientific-export workflow port
+
+- **Run ID:** 2026-12-18-rules-export-workflows-12
+- **Date/time UTC:** 2026-12-18T04:55:22Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 workflow port
+- **Status:** PARTIAL — A16 rules and A21 scientific export/import workflows pass
+  locally; their GUI pages and the remaining workflows remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — waveform samples are now an `array` preserving
+  the raw sample typecode; added `time_values()` / `voltage_values()`.
+- `dpo4desk/backend/simulator.py` and `dpo4desk/backend/driver.py` — preserve
+  raw sample arrays across the backend boundary.
+- `dpo4desk/workflows/rules.py` — ported the pure A16 rules engine.
+- `dpo4desk/workflows/scientific_export.py` — ported A21 export/import and
+  retargeted it to `WaveformTrace`/`WaveformPreamble`.
+- `dpo4desk/workflows/__init__.py` — exports the new workflow APIs.
+- `tests/test_workflows_rules_*.py`,
+  `tests/test_workflows_scientific_export*.py` — ported rules and export
+  coverage.
+- `tests/backend_contract_cases.py` — asserts raw-array preservation and
+  scaled-value helpers.
+
+### Commands and results
+
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `55 files already formatted`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `111 passed in 2.00s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- The raw-array waveform change is a prerequisite for lossless scientific
+  export, evidence bundles and dataset logging.
+- The scientific-export workflow is ported but its GUI page is not yet built.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.
