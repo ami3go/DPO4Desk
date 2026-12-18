@@ -1380,3 +1380,30 @@
   Single wait.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — final wheel check after conditional/burst additions
+
+- **Run ID:** 2026-12-18-final-wheel-28
+- **Date/time UTC:** 2026-12-18T05:45:00Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Final packaging verification
+- **Status:** PASS.
+
+### Commands and results
+
+- Rebuilt `/tmp/dpo4desk-dist4/dpo4desk-0.1.0-py3-none-any.whl`
+  - exit code: 0
+  - result: 83 files; theme, all composed pages, live-stream, automation,
+    logger and worker modules present.
+- Clean wheel environment install and `dpo4desk --simulator --startup-check`
+  - exit code: 0.
+- Main environment: `359 passed, 1 skipped` (optional driver absent).
+- Driver-extra environment: `361 passed`.
+- `ruff check` and `ruff format --check` passed.
+
+### Notes
+
+- No physical hardware, VISA session or source-repository modification was
+  involved. Hosted CI and physical HIL remain unverified.
