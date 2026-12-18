@@ -923,3 +923,64 @@
   source-window files; they will return with the corresponding page slices.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — wheel packaging, theme asset and CI expansion
+
+- **Run ID:** 2026-12-18-packaging-ci-18
+- **Date/time UTC:** 2026-12-18T05:19:47Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 4 packaging and CI
+- **Status:** PARTIAL — wheel and driver-extra installation verified locally;
+  Windows and hosted CI jobs are configured but not yet observed running.
+
+### Changes
+
+- `dpo4desk/ui/assets/theme.qss` — packaged dark theme copied into the target
+  UI asset directory and applied by the shell.
+- `pyproject.toml` — includes theme package data and `build` in the development
+  extra.
+- `.github/workflows/ci.yml` — adds Windows tests/smoke, clean-wheel build and
+  install, and installed-driver-extra jobs alongside the Linux matrix.
+- `tests/test_ui_theme.py` — verifies the shell applies the packaged stylesheet.
+
+### Commands and results
+
+- `UV_CACHE_DIR=.uv-cache .venv/bin/python -m build --wheel --outdir /tmp/dpo4desk-dist`
+  - exit code: 0
+  - result: built `dpo4desk-0.1.0-py3-none-any.whl`; wheel contains 77 files,
+    42 workflow modules and `dpo4desk/ui/assets/theme.qss`.
+- Clean wheel environment:
+  - installed the wheel with `uv pip install` into `/tmp/dpo4desk-wheel-venv`;
+  - `QT_QPA_PLATFORM=offscreen ... -m dpo4desk.app --simulator --startup-check`
+    exited 0.
+- Driver-extra environment:
+  - installed `-e ".[driver,dev]"` into `/tmp/dpo4desk-driver-venv` from the
+    pinned driver commit;
+  - imported `dpo4000_utils` and `TektronixDriverBackend`;
+  - `QT_QPA_PLATFORM=offscreen ... -m pytest -q` passed 347 tests;
+  - offscreen simulator smoke exited 0.
+- `UV_CACHE_DIR=.uv-cache uv pip check --python .venv/bin/python`
+  - result: `Checked 19 packages in 1ms. All installed packages are compatible`.
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `154 files already formatted`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `348 passed in 3.08s`.
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- The wheel and driver-extra checks were local; they are not hosted CI results.
+- The Windows CI job is configured but was not executed in this environment.
+- The driver extra install only imported the driver package and adapter; it did
+  not open a VISA resource or access physical hardware.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

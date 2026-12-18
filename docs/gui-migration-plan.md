@@ -148,7 +148,9 @@ the driver package.
   recipe result through the ported A18 bundle workflow.
 - [x] The A1–A12 automation and L1–L14 logger workflows are ported with their
   model/format tests; their composed GUI pages remain pending.
-- [ ] Hosted CI, wheel packaging, Windows validation and physical HIL remain open.
+- [x] The standalone wheel packages all modules and the theme asset; CI is
+  configured for Linux, Windows, clean-wheel install and the driver extra.
+- [ ] Hosted CI run evidence and physical HIL remain open.
 
 The adapter uses the driver's documented/public `query_identity()`,
 `read_screen_png()` and `read_channel_waveform_data()` methods; the waveform

@@ -55,6 +55,7 @@ class MainWindow(QMainWindow):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        self._apply_theme()
         self.backend = backend
         self.runner = BackendTaskRunner(self)
         self.preferences = (
@@ -145,6 +146,11 @@ class MainWindow(QMainWindow):
         self.recipe_page.set_connected(self.backend.connected)
         self.evidence_page.set_connected(self.backend.connected)
         self.statusBar().showMessage(f"Ready. DPO4Desk using the {backend_name} backend.")
+
+    def _apply_theme(self) -> None:
+        theme = Path(__file__).with_name("assets") / "theme.qss"
+        if theme.is_file():
+            self.setStyleSheet(theme.read_text(encoding="utf-8"))
 
     def _add_page(self, title: str, widget: QWidget) -> None:
         self.navigation.addItem(title)

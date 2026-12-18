@@ -39,3 +39,99 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m dpo4desk.app --simulator --startup-check
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+      - name: Offline tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Offscreen application smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m dpo4desk.app --simulator --startup-check
+
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build
+      - name: Build wheel
+        run: python -m build --wheel --outdir dist
+      - name: Verify wheel contents
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheel = next(Path("dist").glob("*.whl"))
+          with ZipFile(wheel) as archive:
+              names = set(archive.namelist())
+          required = {
+              "dpo4desk/ui/assets/theme.qss",
+              "dpo4desk/workflows/logger/producer.py",
+              "dpo4desk/workflows/automation/triggered.py",
+          }
+          missing = required - names
+          if missing:
+              raise SystemExit(f"wheel is missing: {sorted(missing)}")
+          print(f"{wheel.name}: {len(names)} files")
+          PY
+      - name: Install wheel into clean environment
+        run: |
+          python -m venv wheel-venv
+          wheel-venv/bin/python -m pip install --upgrade pip
+          wheel-venv/bin/python -m pip install dist/*.whl
+          wheel-venv/bin/python -m pip check
+      - name: Wheel application smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: wheel-venv/bin/python -m dpo4desk.app --simulator --startup-check
+
+  driver-extra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project with driver extra
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[driver,dev]"
+      - name: Dependency consistency
+        run: python -m pip check
+      - name: Import installed driver and adapter
+        run: |
+          python - <<'PY'
+          import dpo4000_utils
+          from dpo4desk.backend import TektronixDriverBackend
+
+          backend = TektronixDriverBackend()
+          assert not backend.connected
+          print("driver", getattr(dpo4000_utils, "__version__", "unknown"))
+          print("adapter", type(backend).__name__)
+          PY
+      - name: Offline tests with driver installed
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Offscreen application smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m dpo4desk.app --simulator --startup-check

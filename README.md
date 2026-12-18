@@ -65,7 +65,8 @@ Implemented in the current scaffold:
 - Recipe page with JSON load/save, backend-target execution, step table and
   pause/resume/cancel controls;
 - Evidence page that captures screen PNG, waveforms and scope setup into a
-  signed evidence bundle for the latest recipe result.
+  signed evidence bundle for the latest recipe result;
+- packaged dark theme stylesheet applied by the composed shell.
 
 The waveform DTO preserves raw sample arrays so export/evidence/logger
 workflows can remain lossless.
@@ -74,7 +75,7 @@ Not yet migrated:
 
 - automation and logger GUI pages, live-view and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
-- packaging, Windows CI and hosted-CI evidence gates.
+- hosted CI run evidence and physical HIL qualification.
 
 `REBUILD` entries in
 [`docs/migration/feature-inventory.md`](docs/migration/feature-inventory.md)
@@ -114,6 +115,20 @@ For an offscreen smoke run:
 ```bash
 QT_QPA_PLATFORM=offscreen dpo4desk --simulator --startup-check
 ```
+
+Build and inspect the standalone wheel:
+
+```bash
+python -m build --wheel --outdir dist
+python -m venv /tmp/dpo4desk-wheel-venv
+/tmp/dpo4desk-wheel-venv/bin/python -m pip install dist/*.whl
+QT_QPA_PLATFORM=offscreen /tmp/dpo4desk-wheel-venv/bin/python -m dpo4desk.app --simulator --startup-check
+```
+
+The CI workflow in `.github/workflows/ci.yml` runs the Linux 3.10–3.12 quality
+matrix, a Windows 3.12 test/smoke job, a clean wheel-install job and a job that
+installs the pinned driver extra and runs the offline suite. Hosted results are
+not a substitute for recording the actual CI run or physical HIL evidence.
 
 Normal development and CI are offline and simulator/mock based. Simulator and
 hosted CI results are not physical HIL evidence. Do not connect to physical
