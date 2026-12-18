@@ -44,12 +44,14 @@ Implemented in the current scaffold:
   readback, waveform read and a decimated waveform plot;
 - Channels page with CH1..CH4 labels, per-channel display/scale/position/
   offset/coupling/bandwidth/invert/probe-gain configuration, and MATH
-  display/expression/scale/position configuration.
+  display/expression/scale/position configuration;
+- Measurement page with a MEAS1..MEAS8 slot table, configure/readback/value
+  read/disable-slot/disable-all actions.
 
 Not yet migrated:
 
-- trigger, measurement, automation, logger, recipe, evidence, trend, export,
-  live-view, display and log pages;
+- trigger, automation, logger, recipe, evidence, trend, export, live-view,
+  display and log pages;
 - the full persistent-session worker and cancellation/reconnect parity;
 - packaging, Windows CI and hosted-CI evidence gates.
 

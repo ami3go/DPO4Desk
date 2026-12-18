@@ -320,3 +320,54 @@
   missing or unparseable optional values.
 - No physical hardware, VISA session or source-repository modification was
   involved. Simulator/Qt evidence is not physical HIL evidence.
+
+## 2026-12-18 — measurement slots slice
+
+- **Run ID:** 2026-12-18-measurement-slice-06
+- **Date/time UTC:** 2026-12-18T04:32:29Z
+- **Agent/model:** DeepSeek Harness coding agent (deepseek-v4.1-flash-1214)
+- **Source repository commit:** `325496a1da130b05075b3e5c85b27a9346cebf95`
+- **Target branch:** `feature/extract-gui-from-driver`
+- **Phase:** Stage 3 measurement slice
+- **Status:** PARTIAL — MEAS1..MEAS8 read/apply/value/disable pass locally;
+  trigger and the remaining workflows remain.
+
+### Changes
+
+- `dpo4desk/backend/models.py` — added `MeasurementConfiguration`,
+  `MeasurementSetup`, `MeasurementReading` and `supports_measurements`.
+- `dpo4desk/backend/validation.py` — added measurement-slot validation.
+- `dpo4desk/backend/protocol.py` — added measurement setup/read/apply/disable
+  methods.
+- `dpo4desk/backend/simulator.py` — deterministic eight-slot measurement state,
+  value generation, disable behavior and fault injection.
+- `dpo4desk/backend/driver.py` — maps public driver measurement APIs, converts
+  readback, parses numeric values and advertises capability.
+- `dpo4desk/ui/pages/measurement.py` — MEAS1..MEAS8 table, configuration
+  editor, read-back, value read, disable-slot and disable-all actions.
+- `dpo4desk/ui/shell.py` — adds the Measurement page to navigation/lifecycle.
+- `tests/test_ui_measurement.py`, contract/adapter/simulator tests — slot
+  round-trip, reading, disable and fault coverage.
+
+### Commands and results
+
+- `.venv/bin/ruff format --check dpo4desk tests`
+  - exit code: 0
+  - result: `34 files already formatted`
+- `.venv/bin/ruff check dpo4desk tests`
+  - exit code: 0
+  - result: `All checks passed!`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`
+  - exit code: 0
+  - result: `41 passed in 1.25s`
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m dpo4desk.app --simulator --startup-check`
+  - exit code: 0
+  - result: started and exited; local fontconfig cache warnings only.
+
+### Notes
+
+- Measurement values are returned as raw strings plus a parsed optional float;
+  the unit is left unset rather than guessed because the driver marks unit
+  readback as not yet HIL-qualified.
+- No physical hardware, VISA session or source-repository modification was
+  involved. Simulator/Qt evidence is not physical HIL evidence.

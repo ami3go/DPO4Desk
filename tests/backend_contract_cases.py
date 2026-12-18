@@ -13,6 +13,9 @@ from dpo4desk.backend import (
     InstrumentIdentity,
     InvalidConfigurationError,
     MathConfiguration,
+    MeasurementConfiguration,
+    MeasurementReading,
+    MeasurementSetup,
     NotConnectedError,
     ScopeBackend,
     WaveformTrace,
@@ -65,6 +68,7 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert capabilities.supports_acquisition_control
     assert capabilities.supports_channel_configuration
     assert capabilities.supports_math_configuration
+    assert capabilities.supports_measurements
 
     assert backend.acquisition_running() is False
     backend.run_acquisition()
@@ -114,6 +118,35 @@ def assert_backend_contract(backend: ScopeBackend) -> None:
     assert updated_math.define == "CH1-CH2"
     assert updated_math.scale == pytest.approx(0.2)
     assert updated_math.position == pytest.approx(0.5)
+
+    setups = backend.get_all_measurement_setups()
+    assert len(setups) == 8
+    assert all(isinstance(setup, MeasurementSetup) for setup in setups)
+    backend.configure_measurement(
+        MeasurementConfiguration(
+            slot=2,
+            measurement_type="MAXIMUM",
+            source1="CH1",
+        )
+    )
+    setup = backend.get_measurement_setup(2)
+    assert setup.enabled is True
+    assert setup.measurement_type == "MAXIMUM"
+    assert setup.source1 == "CH1"
+    reading = backend.read_measurement(2)
+    assert isinstance(reading, MeasurementReading)
+    assert reading.slot == 2
+    assert reading.raw_value
+    assert reading.value is not None
+    backend.disable_measurement(2)
+    assert backend.get_measurement_setup(2).enabled is False
+    backend.configure_measurement(
+        MeasurementConfiguration(slot=4, measurement_type="FREQUENCY", source1="CH2")
+    )
+    backend.disable_all_measurements()
+    assert all(not setup.enabled for setup in backend.get_all_measurement_setups())
+    with pytest.raises(InvalidConfigurationError):
+        backend.get_measurement_setup(9)
 
     png = backend.capture_screen_png()
     assert png.startswith(PNG_SIGNATURE)

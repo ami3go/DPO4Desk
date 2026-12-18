@@ -113,7 +113,7 @@ dpo4desk/
 | `dpo4000_utils/gui_qt/logger_rotation_window.py` | 135 | 3 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger_rotation` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/logger_window.py` | 321 | 4 | `dpo4desk/ui/pages/logger.py` | REBUILD | not started | Legacy logger `logger` behavior; preserve in the logger page/panels. |
 | `dpo4000_utils/gui_qt/main_window.py` | 942 | 7 | `dpo4desk/ui/shell.py` | REBUILD | in progress — composition shell and backend worker exist; feature parity pending | Behavior reference for shell and widgets; do not retain the inheritance chain. |
-| `dpo4000_utils/gui_qt/measurement_window.py` | 273 | 1 | `dpo4desk/ui/pages/measurement.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
+| `dpo4000_utils/gui_qt/measurement_window.py` | 273 | 1 | `dpo4desk/ui/pages/measurement.py` | REBUILD | in progress — MEAS1..MEAS8 table, apply, value read and disable migrated | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/milestone_a_window.py` | 263 | 2 | `dpo4desk/ui/shell.py` | REBUILD | not started | Legacy A-feature composition; use as feature reference. |
 | `dpo4000_utils/gui_qt/preview_actions_window.py` | 493 | 1 | `dpo4desk/ui/pages/file.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |
 | `dpo4000_utils/gui_qt/preview_window.py` | 45 | 0 | `dpo4desk/ui/pages/file.py` | REBUILD | not started | Legacy shell/feature behavior; use as reference while rebuilding the composition UI. |

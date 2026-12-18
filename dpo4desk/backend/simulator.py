@@ -29,10 +29,18 @@ from .models import (
     EthernetProtocol,
     InstrumentIdentity,
     MathConfiguration,
+    MeasurementConfiguration,
+    MeasurementReading,
+    MeasurementSetup,
     WaveformPreamble,
     WaveformTrace,
 )
-from .validation import normalize_channel, validate_point_count, validate_timeout_ms
+from .validation import (
+    normalize_channel,
+    normalize_measurement_slot,
+    validate_point_count,
+    validate_timeout_ms,
+)
 
 SIMULATED_RESOURCE = "USB0::0x0699::0x0401::SIM0001::INSTR"
 SIMULATED_IDENTITY = InstrumentIdentity(
@@ -72,6 +80,20 @@ def _default_math_configuration() -> MathConfiguration:
     )
 
 
+def _default_measurement_setups() -> dict[int, MeasurementSetup]:
+    return {
+        slot: MeasurementSetup(
+            slot=slot,
+            enabled=False,
+            measurement_type="",
+            source1="",
+            source2=None,
+            value=None,
+        )
+        for slot in range(1, 9)
+    }
+
+
 def _png_chunk(tag: bytes, payload: bytes) -> bytes:
     checksum = zlib.crc32(tag + payload) & 0xFFFFFFFF
     return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", checksum)
@@ -108,6 +130,7 @@ class SimulatorFaults:
     fail_acquisition_control: bool = False
     fail_channel_configuration: bool = False
     fail_math_configuration: bool = False
+    fail_measurements: bool = False
     empty_waveform: bool = False
     malformed_waveform: bool = False
 
@@ -130,6 +153,7 @@ class SimulatorBackend:
         self._channel_configs = _default_channel_configurations()
         self._channel_labels = {channel: "" for channel in range(1, 5)}
         self._math_config = _default_math_configuration()
+        self._measurement_setups = _default_measurement_setups()
 
     @property
     def connected(self) -> bool:
@@ -191,6 +215,7 @@ class SimulatorBackend:
         self._channel_configs = _default_channel_configurations()
         self._channel_labels = {channel: "" for channel in range(1, 5)}
         self._math_config = _default_math_configuration()
+        self._measurement_setups = _default_measurement_setups()
         return SIMULATED_IDENTITY
 
     def disconnect(self) -> None:
@@ -217,6 +242,7 @@ class SimulatorBackend:
             supports_acquisition_control=True,
             supports_channel_configuration=True,
             supports_math_configuration=True,
+            supports_measurements=True,
             supports_decoded_bus_events=False,
         )
 
@@ -310,6 +336,70 @@ class SimulatorBackend:
         }
         self._math_config = replace(self._math_config, **updates)
 
+    def get_measurement_setup(self, slot: int | str) -> MeasurementSetup:
+        self._require_connected()
+        self._require_measurements()
+        slot_number = normalize_measurement_slot(slot)
+        return self._measurement_setups[slot_number]
+
+    def get_all_measurement_setups(self) -> tuple[MeasurementSetup, ...]:
+        self._require_connected()
+        self._require_measurements()
+        return tuple(self._measurement_setups[slot] for slot in range(1, 9))
+
+    def configure_measurement(self, configuration: MeasurementConfiguration) -> None:
+        self._require_connected()
+        self._require_measurements()
+        slot = normalize_measurement_slot(configuration.slot)
+        measurement_type = configuration.measurement_type.strip()
+        source1 = configuration.source1.strip()
+        if not measurement_type:
+            raise InvalidConfigurationError("Measurement type must not be empty.")
+        if not source1:
+            raise InvalidConfigurationError("Measurement source must not be empty.")
+        self._measurement_setups[slot] = MeasurementSetup(
+            slot=slot,
+            enabled=True,
+            measurement_type=measurement_type,
+            source1=source1,
+            source2=(configuration.source2 or "").strip() or None,
+            value=f"{1.0 + 0.1 * slot:.3f}",
+        )
+
+    def disable_measurement(self, slot: int | str) -> None:
+        self._require_connected()
+        self._require_measurements()
+        slot_number = normalize_measurement_slot(slot)
+        current = self._measurement_setups[slot_number]
+        self._measurement_setups[slot_number] = replace(current, enabled=False, value=None)
+
+    def disable_all_measurements(self) -> None:
+        self._require_connected()
+        self._require_measurements()
+        for slot in range(1, 9):
+            current = self._measurement_setups[slot]
+            self._measurement_setups[slot] = replace(current, enabled=False, value=None)
+
+    def read_measurement(self, slot: int | str) -> MeasurementReading:
+        self._require_connected()
+        self._require_measurements()
+        slot_number = normalize_measurement_slot(slot)
+        setup = self._measurement_setups[slot_number]
+        if not setup.enabled:
+            raise InvalidConfigurationError(f"Measurement slot {slot_number} is not enabled.")
+        raw_value = setup.value or ""
+        try:
+            numeric_value = float(raw_value)
+        except ValueError:
+            numeric_value = None
+        return MeasurementReading(
+            slot=slot_number,
+            raw_value=raw_value,
+            value=numeric_value,
+            unit=None,
+            acquired_at=_SIMULATED_ACQUIRED_AT,
+        )
+
     def read_waveform(
         self,
         channel: int | str,
@@ -378,6 +468,10 @@ class SimulatorBackend:
     def _require_math_configuration(self) -> None:
         if self._faults.fail_math_configuration:
             raise BackendError("Simulated MATH configuration failure.")
+
+    def _require_measurements(self) -> None:
+        if self._faults.fail_measurements:
+            raise BackendError("Simulated measurement failure.")
 
     @property
     def timeout_ms(self) -> int:

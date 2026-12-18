@@ -6,6 +6,8 @@ from .errors import InvalidConfigurationError
 
 MIN_CHANNEL = 1
 MAX_CHANNEL = 4
+MIN_MEASUREMENT_SLOT = 1
+MAX_MEASUREMENT_SLOT = 8
 
 
 def normalize_channel(value: int | str) -> int:
@@ -20,6 +22,20 @@ def normalize_channel(value: int | str) -> int:
     if channel < MIN_CHANNEL or channel > MAX_CHANNEL:
         raise InvalidConfigurationError("Channel must be between 1 and 4.")
     return channel
+
+
+def normalize_measurement_slot(value: int | str) -> int:
+    """Return a validated 1-based measurement slot."""
+
+    if isinstance(value, bool):
+        raise InvalidConfigurationError("Measurement slot must be between 1 and 8.")
+    try:
+        slot = int(value)
+    except (TypeError, ValueError) as exc:
+        raise InvalidConfigurationError("Measurement slot must be between 1 and 8.") from exc
+    if slot < MIN_MEASUREMENT_SLOT or slot > MAX_MEASUREMENT_SLOT:
+        raise InvalidConfigurationError("Measurement slot must be between 1 and 8.")
+    return slot
 
 
 def validate_point_count(points: int | None) -> int | None:

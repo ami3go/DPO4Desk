@@ -7,7 +7,7 @@ never returns the underlying PyVISA resource or concrete driver instance.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from .errors import (
@@ -29,10 +29,18 @@ from .models import (
     EthernetProtocol,
     InstrumentIdentity,
     MathConfiguration,
+    MeasurementConfiguration,
+    MeasurementReading,
+    MeasurementSetup,
     WaveformPreamble,
     WaveformTrace,
 )
-from .validation import normalize_channel, validate_point_count, validate_timeout_ms
+from .validation import (
+    normalize_channel,
+    normalize_measurement_slot,
+    validate_point_count,
+    validate_timeout_ms,
+)
 
 
 class TektronixDriverBackend:
@@ -195,6 +203,17 @@ class TektronixDriverBackend:
             supports_math_configuration=all(
                 callable(getattr(scope, name, None))
                 for name in ("get_math_configuration", "configure_math")
+            ),
+            supports_measurements=all(
+                callable(getattr(scope, name, None))
+                for name in (
+                    "get_measurement_setup",
+                    "get_all_measurement_setups",
+                    "add_measurement",
+                    "disable_measurement",
+                    "disable_all_measurements",
+                    "read_measurement_value",
+                )
             ),
             supports_decoded_bus_events=decoded_supported,
         )
@@ -363,6 +382,117 @@ class TektronixDriverBackend:
         except Exception as exc:
             raise self._translate(exc, default=InvalidConfigurationError) from exc
 
+    def get_measurement_setup(self, slot: int | str) -> MeasurementSetup:
+        scope = self._require_scope()
+        slot_number = normalize_measurement_slot(slot)
+        reader = getattr(scope, "get_measurement_setup", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_measurement_setup()."
+            )
+        try:
+            setup = reader(slot_number)
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        return _measurement_setup_from_driver(slot_number, setup)
+
+    def get_all_measurement_setups(self) -> tuple[MeasurementSetup, ...]:
+        scope = self._require_scope()
+        reader = getattr(scope, "get_all_measurement_setups", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose get_all_measurement_setups()."
+            )
+        try:
+            data = reader()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        if not isinstance(data, dict):
+            raise DataDecodeError("Driver measurement setups must be a mapping.")
+        return tuple(_measurement_setup_from_driver(int(slot), data[slot]) for slot in sorted(data))
+
+    def configure_measurement(self, configuration: MeasurementConfiguration) -> None:
+        scope = self._require_scope()
+        slot_number = normalize_measurement_slot(configuration.slot)
+        measurement_type = configuration.measurement_type.strip()
+        source1 = configuration.source1.strip()
+        if not measurement_type:
+            raise InvalidConfigurationError("Measurement type must not be empty.")
+        if not source1:
+            raise InvalidConfigurationError("Measurement source must not be empty.")
+        writer = getattr(scope, "add_measurement", None)
+        if not callable(writer):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose add_measurement()."
+            )
+        try:
+            from dpo4000_utils import MeasurementConfig
+        except ImportError as exc:
+            raise self._unavailable() from exc
+        try:
+            writer(
+                MeasurementConfig(
+                    slot=slot_number,
+                    measurement_type=measurement_type,
+                    source1=source1,
+                    source2=(configuration.source2 or "").strip() or None,
+                )
+            )
+        except Exception as exc:
+            raise self._translate(exc, default=InvalidConfigurationError) from exc
+
+    def disable_measurement(self, slot: int | str) -> None:
+        self._measurement_action("disable_measurement", slot)
+
+    def disable_all_measurements(self) -> None:
+        scope = self._require_scope()
+        action = getattr(scope, "disable_all_measurements", None)
+        if not callable(action):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose disable_all_measurements()."
+            )
+        try:
+            action()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+
+    def read_measurement(self, slot: int | str) -> MeasurementReading:
+        scope = self._require_scope()
+        slot_number = normalize_measurement_slot(slot)
+        reader = getattr(scope, "read_measurement_value", None)
+        if not callable(reader):
+            raise UnsupportedCapabilityError(
+                "The installed driver version does not expose read_measurement_value()."
+            )
+        try:
+            raw_value = str(reader(slot_number)).strip()
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+        try:
+            numeric_value = float(raw_value)
+        except ValueError:
+            numeric_value = None
+        return MeasurementReading(
+            slot=slot_number,
+            raw_value=raw_value,
+            value=numeric_value,
+            unit=None,
+            acquired_at=datetime.now(timezone.utc),
+        )
+
+    def _measurement_action(self, method_name: str, slot: int | str) -> None:
+        scope = self._require_scope()
+        slot_number = normalize_measurement_slot(slot)
+        action = getattr(scope, method_name, None)
+        if not callable(action):
+            raise UnsupportedCapabilityError(
+                f"The installed driver version does not expose {method_name}()."
+            )
+        try:
+            action(slot_number)
+        except Exception as exc:
+            raise self._translate(exc, default=BackendError) from exc
+
     def read_waveform(
         self,
         channel: int | str,
@@ -488,6 +618,24 @@ def _channel_configuration_from_driver(
         invert=_optional_bool(data.get("invert")),
         probe_gain=_optional_float(data.get("probe_gain")),
     )
+
+
+def _measurement_setup_from_driver(
+    slot: int,
+    setup: Any,
+) -> MeasurementSetup:
+    try:
+        state = str(setup.state).strip().upper()
+        return MeasurementSetup(
+            slot=int(getattr(setup, "slot", slot)),
+            enabled=state in {"ON", "1", "TRUE", "YES"},
+            measurement_type=str(getattr(setup, "measurement_type", "") or "").strip(),
+            source1=str(getattr(setup, "source1", "") or "").strip(),
+            source2=_optional_text(getattr(setup, "source2", None)),
+            value=_optional_text(getattr(setup, "value", None)),
+        )
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise DataDecodeError("Driver measurement setup could not be converted.") from exc
 
 
 def _math_configuration_from_driver(data: Any) -> MathConfiguration:

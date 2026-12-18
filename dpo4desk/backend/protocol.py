@@ -14,6 +14,9 @@ from .models import (
     EthernetProtocol,
     InstrumentIdentity,
     MathConfiguration,
+    MeasurementConfiguration,
+    MeasurementReading,
+    MeasurementSetup,
     WaveformTrace,
 )
 
@@ -79,6 +82,18 @@ class ScopeBackend(Protocol):
     def get_math_configuration(self) -> MathConfiguration: ...
 
     def configure_math(self, configuration: MathConfiguration) -> None: ...
+
+    def get_measurement_setup(self, slot: int | str) -> MeasurementSetup: ...
+
+    def get_all_measurement_setups(self) -> tuple[MeasurementSetup, ...]: ...
+
+    def configure_measurement(self, configuration: MeasurementConfiguration) -> None: ...
+
+    def disable_measurement(self, slot: int | str) -> None: ...
+
+    def disable_all_measurements(self) -> None: ...
+
+    def read_measurement(self, slot: int | str) -> MeasurementReading: ...
 
     def read_waveform(
         self,

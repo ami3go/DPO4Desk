@@ -44,6 +44,7 @@ class BackendCapabilities:
     supports_acquisition_control: bool
     supports_channel_configuration: bool
     supports_math_configuration: bool
+    supports_measurements: bool
     supports_decoded_bus_events: bool
 
 
@@ -81,6 +82,39 @@ class MathConfiguration:
     define: str | None = None
     scale: float | None = None
     position: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementConfiguration:
+    """Configuration for one MEAS1..MEAS8 slot."""
+
+    slot: int
+    measurement_type: str
+    source1: str = "CH1"
+    source2: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementSetup:
+    """Readback state of one measurement slot."""
+
+    slot: int
+    enabled: bool
+    measurement_type: str
+    source1: str
+    source2: str | None
+    value: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementReading:
+    """One measurement value read from a slot."""
+
+    slot: int
+    raw_value: str
+    value: float | None
+    unit: str | None = None
+    acquired_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)

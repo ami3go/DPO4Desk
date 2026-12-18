@@ -63,6 +63,24 @@ class MathConfig:
     position: float | None = None
 
 
+@dataclass(frozen=True)
+class MeasurementConfig:
+    slot: int
+    measurement_type: str
+    source1: str = "CH1"
+    source2: str | None = None
+
+
+@dataclass
+class FakeMeasurementSetup:
+    slot: int
+    state: str
+    measurement_type: str
+    source1: str
+    source2: str
+    value: str
+
+
 class FakePreamble:
     byte_width = 2
     encoding = "RIBINARY"
@@ -137,6 +155,9 @@ class FakeScope:
             "scale": "1.0",
             "position": "0",
         }
+        self.measurement_setups = {
+            slot: FakeMeasurementSetup(slot, "OFF", "", "", "", "") for slot in range(1, 9)
+        }
         FakeScope.instances.append(self)
 
     def connect(self) -> None:
@@ -162,6 +183,9 @@ class FakeScope:
             "define": "CH1+CH2",
             "scale": "1.0",
             "position": "0",
+        }
+        self.measurement_setups = {
+            slot: FakeMeasurementSetup(slot, "OFF", "", "", "", "") for slot in range(1, 9)
         }
 
     def disconnect(self) -> None:
@@ -239,6 +263,42 @@ class FakeScope:
             else:
                 self.math_config[name] = str(value)
 
+    def get_measurement_setup(self, slot: int | str) -> FakeMeasurementSetup:
+        return self.measurement_setups[int(slot)]
+
+    def get_all_measurement_setups(self) -> dict[int, FakeMeasurementSetup]:
+        return dict(self.measurement_setups)
+
+    def add_measurement(self, config: MeasurementConfig) -> None:
+        slot = int(config.slot)
+        self.measurement_setups[slot] = FakeMeasurementSetup(
+            slot=slot,
+            state="ON",
+            measurement_type=config.measurement_type,
+            source1=config.source1,
+            source2=config.source2 or "",
+            value=f"{1.0 + 0.1 * slot:.3f}",
+        )
+
+    def disable_measurement(self, slot: int | str) -> None:
+        slot_number = int(slot)
+        current = self.measurement_setups[slot_number]
+        self.measurement_setups[slot_number] = FakeMeasurementSetup(
+            slot=slot_number,
+            state="OFF",
+            measurement_type=current.measurement_type,
+            source1=current.source1,
+            source2=current.source2,
+            value="",
+        )
+
+    def disable_all_measurements(self) -> None:
+        for slot in range(1, 9):
+            self.disable_measurement(slot)
+
+    def read_measurement_value(self, slot: int | str) -> str:
+        return self.measurement_setups[int(slot)].value
+
     def supports_decoded_bus_events(self) -> bool:
         return False
 
@@ -256,6 +316,7 @@ def make_fake_driver_module() -> types.ModuleType:
     module.DPO4000Scope = FakeScope  # type: ignore[attr-defined]
     module.ChannelConfig = ChannelConfig  # type: ignore[attr-defined]
     module.MathConfig = MathConfig  # type: ignore[attr-defined]
+    module.MeasurementConfig = MeasurementConfig  # type: ignore[attr-defined]
     module.list_visa_resources = lambda: ("USB0::0x0699::0x0401::FAKE0001::INSTR",)  # type: ignore[attr-defined]
     module.build_tcpip_instr_resource = _build_resource_instr  # type: ignore[attr-defined]
     module.build_tcpip_socket_resource = _build_resource_socket  # type: ignore[attr-defined]
