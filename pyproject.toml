@@ -12,7 +12,7 @@ dependencies = ["PySide6>=6.7", "numpy>=2.2,<3", "Pillow>=10"]
 
 [project.optional-dependencies]
 driver = [
-  "dpo4000-utils @ git+https://github.com/ami3go/Tektronix_DPO4000_utils.git@325496a1da130b05075b3e5c85b27a9346cebf95",
+  "dpo4000-utils @ git+https://github.com/ami3go/Tektronix_DPO4000_utils.git@b6fe4b0d04f134115c77968c576511db4f26ebba",
 ]
 dev = ["build>=1.2", "pytest>=8", "pytest-qt>=4.4", "ruff>=0.9"]
 
