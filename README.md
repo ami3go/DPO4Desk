@@ -111,6 +111,15 @@ ruff check dpo4desk tests
 ruff format --check dpo4desk tests
 ```
 
+Mirror the Linux CI jobs (quality, wheel, driver-extra) locally, without hardware:
+
+```bash
+python scripts/local_ci.py            # throwaway venvs on this machine
+python scripts/local_ci.py --docker   # clean ubuntu:24.04, same Qt system libraries as CI
+```
+
+The hosted Windows job cannot be reproduced locally, and a local pass is not hardware evidence.
+
 Install the separately released driver only when exercising the real adapter:
 
 ```bash
