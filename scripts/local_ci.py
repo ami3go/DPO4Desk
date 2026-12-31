@@ -71,7 +71,10 @@ def job_wheel(work: Path) -> None:
     check = (
         "import sys; from zipfile import ZipFile; names=set(ZipFile(sys.argv[1]).namelist()); "
         f"missing=sorted(set({REQUIRED_WHEEL_FILES!r})-names); "
-        "sys.exit(f'wheel is missing: {missing}') if missing else print(len(names), 'files')"
+        "sys.exit(f'wheel is missing: {missing}') if missing else None; "
+        "sys.exit('wheel lacks LICENSE') if not any("
+        "n.endswith('.dist-info/licenses/LICENSE') for n in names) else None; "
+        "print(len(names), 'files')"
     )
     _run(py, "-c", check, str(wheel))
     wpy = _new_venv(work / "wheel-venv")

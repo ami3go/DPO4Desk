@@ -24,9 +24,10 @@ network access or hardware.
 
 ## Migration status
 
-The migration is being performed incrementally on
-`feature/extract-gui-from-driver`; the driver repository is not modified by
-this project.
+The GUI was extracted from the driver repository (final migration report:
+[`docs/migration/final-report.md`](docs/migration/final-report.md)). The
+driver repository is not modified by this project; migration documents record
+the driver revision they were written against, not the current pin.
 
 Implemented in the current scaffold:
 
@@ -65,7 +66,7 @@ Implemented in the current scaffold:
 - Recipe page with JSON load/save, backend-target execution, step table and
   pause/resume/cancel controls;
 - Evidence page that captures screen PNG, waveforms and scope setup into a
-  signed evidence bundle for the latest recipe result;
+  hash-verified evidence bundle (SHA-256 integrity manifest; no cryptographic signature) for the latest recipe result;
 - Automation page with periodic scope-image capture, run limits, full-record
   waveform CSV logging, conditional-capture polling and finite burst capture;
 - Logger page with waveform/measurement/mixed records, CSV/DPO4LOG output
@@ -86,7 +87,8 @@ Not yet migrated:
 
 - additional automation modes (triggered, profiles, retention and reporting)
   and logger profile/retention/reporting UI;
-- hosted CI run evidence and physical HIL qualification.
+- physical HIL qualification (hosted CI runs on every push; simulator and CI
+  results are not hardware evidence).
 
 `REBUILD` entries in
 [`docs/migration/feature-inventory.md`](docs/migration/feature-inventory.md)
@@ -96,6 +98,30 @@ covered by tests in the new composition UI. See the
 ownership and legacy-chain decisions, and the
 [`migration report`](docs/migration/final-report.md) for the final verification
 evidence and remaining follow-ups.
+
+## Installation
+
+DPO4Desk requires Python 3.10+. The driver is a separately versioned
+dependency and is **not** installed by default, so a plain install runs in
+`--simulator` mode only:
+
+```bash
+python -m pip install .            # GUI only (simulator mode)
+python -m pip install ".[driver]"  # GUI + pinned dpo4000-utils for real instruments
+dpo4desk --simulator               # no VISA, network or hardware
+dpo4desk                           # real instrument via the driver
+```
+
+The `driver` extra pins an exact `dpo4000-utils` commit from GitHub, so it
+cannot be published to PyPI as-is; releases are distributed from GitHub.
+Real-instrument use has not been physically qualified yet (see
+[CHANGELOG.md](CHANGELOG.md)). It issues instrument-changing commands
+(acquisition, channel, trigger and display setup, settings restore), so use it
+only on a bench you control.
+
+## License
+
+GPL-3.0-only. Copyright (C) 2026 Aleksandr Chasnyk. See [LICENSE](LICENSE).
 
 ## Development
 

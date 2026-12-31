@@ -12,7 +12,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         from PySide6.QtCore import QTimer
         from PySide6.QtWidgets import QApplication
     except ImportError as exc:
-        raise SystemExit("Install the GUI dependencies with pip install -e '.[dev]'.") from exc
+        raise SystemExit(
+            f"PySide6 could not be imported ({exc}). PySide6 is a required dependency of "
+            "dpo4desk; reinstall the package (pip install --force-reinstall dpo4desk) or fix "
+            "the Qt installation."
+        ) from exc
 
     from .backend import SimulatorBackend, TektronixDriverBackend
     from .ui import MainWindow

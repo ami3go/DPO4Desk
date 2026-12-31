@@ -18,8 +18,8 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -46,8 +46,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -66,8 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -94,6 +94,14 @@ jobs:
           missing = required - names
           if missing:
               raise SystemExit(f"wheel is missing: {sorted(missing)}")
+          if not any(n.endswith(".dist-info/licenses/LICENSE") for n in names):
+              raise SystemExit("wheel does not contain the LICENSE file")
+          with ZipFile(wheel) as archive:
+              metadata = next(
+                  archive.read(n).decode() for n in names if n.endswith(".dist-info/METADATA")
+              )
+          if "License-Expression: GPL-3.0-only" not in metadata:
+              raise SystemExit("wheel metadata lacks License-Expression: GPL-3.0-only")
           print(f"{wheel.name}: {len(names)} files")
           PY
       - name: Install wheel into clean environment
@@ -111,8 +119,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
