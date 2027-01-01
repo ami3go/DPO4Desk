@@ -7,6 +7,29 @@ This repository is the GUI application extracted from
 The instrument driver remains independently maintained in that repository and
 is consumed through its public Python API.
 
+## Screenshots
+
+All images below were rendered offscreen from the built-in **simulator backend**
+(`dpo4desk --simulator`). They show simulated data, not a physical instrument or a
+physical measurement. Regenerate them with `python scripts/capture_screenshots.py`.
+
+![Connection page with the simulator connected and a simulated screen capture](docs/screenshots/01-connection.png)
+
+*Connection: resource selection, identity and capabilities, and the screen-capture preview
+(the gradient is the simulator's synthetic image).*
+
+![Acquisition page with run controls, setup and a simulated CH1 waveform](docs/screenshots/02-acquisition.png)
+
+*Acquisition: run/stop/single controls, acquisition setup and a decimated waveform plot.*
+
+![Channels page with labels, channel configuration and math configuration](docs/screenshots/03-channels.png)
+
+*Channels: labels, per-channel configuration and MATH configuration.*
+
+![Live View page streaming a simulated CH1 waveform](docs/screenshots/04-live-view.png)
+
+*Live View: multi-channel streaming with decimation, pause/resume and per-frame statistics.*
+
 ## Architecture
 
 - **DPO4Desk** owns presentation, user workflows, visualization, preferences,

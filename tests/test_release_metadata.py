@@ -41,3 +41,14 @@ def test_readme_does_not_overclaim_signing_or_stale_branch() -> None:
 def test_changelog_states_not_hardware_qualified() -> None:
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "Not hardware-qualified" in changelog
+
+
+def test_readme_screenshots_exist_and_are_labelled_simulated() -> None:
+    import re
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    images = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", readme)
+    assert images, "README should include screenshots"
+    for relative in images:
+        assert (ROOT / relative).is_file(), relative
+    assert "simulator backend" in readme and "not a physical instrument" in readme
